@@ -1,0 +1,16 @@
+{
+  "name": "modua-life",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate-site.mjs",
+    "test:consumer": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

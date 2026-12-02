@@ -1,0 +1,215 @@
+import { test as base, expect } from '@playwright/test';
+
+const localOrigin = 'http://127.0.0.1:4173';
+const publicOrigin = 'https://life.modua.co.kr';
+
+// Only the checked-out static site is reachable. Clipboard is kept in test memory.
+const test = base.extend({
+  localSiteAudit: [async ({ context, page }, use) => {
+    const externalRequests = [];
+    const pageErrors = [];
+    const failedResources = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('response', response => {
+      if (response.status() >= 400) failedResources.push(response.status() + ' ' + response.url());
+    });
+    await context.route('**/*', route => {
+      if (new URL(route.request().url()).origin === localOrigin) return route.continue();
+      externalRequests.push(route.request().url());
+      return route.abort('blockedbyclient');
+    });
+    await page.addInitScript(() => {
+      window.__copiedLinks = [];
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async value => { window.__copiedLinks.push(value); } },
+      });
+    });
+    await use();
+    expect(externalRequests, 'Consumer tests must never contact an external service').toEqual([]);
+    expect(pageErrors, 'Consumer pages must have no uncaught JavaScript errors').toEqual([]);
+    expect(failedResources, 'All requested static resources must load').toEqual([]);
+  }, { auto: true }],
+});
+
+async function noHorizontalOverflow(page) {
+  const overflow = await page.evaluate(() => ({
+    document: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    dialogs: [...document.querySelectorAll('.dialog')].map(dialog => dialog.scrollWidth - dialog.clientWidth),
+  }));
+  expect(overflow.document, 'Document has horizontal overflow').toBeLessThanOrEqual(1);
+  for (const width of overflow.dialogs) expect(width, 'Dialog has horizontal overflow').toBeLessThanOrEqual(1);
+}
+
+async function capture(page, testInfo, name, fullPage = false) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('img').evaluateAll(images => Promise.all(images.map(image => {
+    image.loading = 'eager';
+    return image.decode().catch(() => {});
+  })));
+  const filename = testInfo.outputPath(name + '.png');
+  await page.screenshot({ path: filename, fullPage, animations: 'disabled' });
+  await testInfo.attach(name, { path: filename, contentType: 'image/png' });
+}
+
+async function openApplication(page, type) {
+  await page.goto('/');
+  const entry = type === 'existing'
+    ? page.getByRole('button', { name: '이미 후원하고 있어요', exact: true })
+    : page.locator('#ways [data-action="apply"][data-type="' + type + '"]');
+  await entry.click();
+  await page.locator('.dialog [data-action="social"][data-provider="kakao"]').click();
+  if (type === 'existing') await page.locator('.dialog [data-action="existing-apply"]').click();
+  await expect(page.locator('#applicationForm')).toBeVisible();
+}
+
+async function fillSyntheticIdentity(page) {
+  await page.locator('#applicationForm [name="name"]').fill('화면검증');
+  await page.locator('#applicationForm [name="phone"]').fill('01000000000');
+}
+
+async function returnFromConsent(page, label = '신청서로 돌아가기') {
+  await page.getByRole('button', { name: label, exact: true }).click();
+  await expect(page.locator('#applicationForm')).toBeVisible();
+}
+
+test('home and all eight stories fit the consumer viewport', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await expect(page.locator('.hero-slide')).toHaveCount(8);
+  await expect(page.locator('.hero-controls')).toBeHidden();
+  await expect(page.locator('.hero-slide.active')).toHaveAttribute('data-slide', '0');
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'home', true);
+
+  const share = page.locator('.hero-slide.active .hero-share');
+  await expect(share).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await share.hover();
+  await expect(share).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+  for (let index = 0; index < 8; index++) {
+    const active = page.locator('.hero-slide.active');
+    await expect(active).toHaveAttribute('data-slide', String(index));
+    await expect(active.locator('.hero-copy')).toBeVisible();
+    await expect.poll(() => active.locator('.hero-photo').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    await noHorizontalOverflow(page);
+    const filename = testInfo.outputPath('story-' + index + '.png');
+    await page.locator('.hero').screenshot({ path: filename, animations: 'disabled' });
+    await testInfo.attach('story-' + index, { path: filename, contentType: 'image/png' });
+
+    const hero = page.locator('#heroTrack');
+    await hero.scrollIntoViewIfNeeded();
+    const box = await hero.boundingBox();
+    expect(box).not.toBeNull();
+    const y = box.y + Math.min(90, box.height / 4);
+    await page.mouse.move(box.x + box.width * 0.78, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.22, y, { steps: 8 });
+    await page.mouse.up();
+  }
+  await expect(page.locator('.hero-slide.active')).toHaveAttribute('data-slide', '0');
+});
+
+test('normal application keeps identity, units and consent choices', async ({ page }, testInfo) => {
+  await openApplication(page, 'normal');
+  await fillSyntheticIdentity(page);
+  const form = page.locator('#applicationForm');
+  await form.locator('[name="units"]').selectOption('2');
+  for (const name of ['ageAgree', 'privacyAgree', 'transferAgree']) await form.locator('[name="' + name + '"]').check();
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'normal-application');
+
+  await form.locator('[data-legal="collection-normal"]').click();
+  await expect(page.locator('.dialog')).toContainText('개인정보 수집·이용 동의');
+  await noHorizontalOverflow(page);
+  await returnFromConsent(page);
+  await expect(form.locator('[name="name"]')).toHaveValue('화면검증');
+  await expect(form.locator('[name="phone"]')).toHaveValue('01000000000');
+  await expect(form.locator('[name="units"]')).toHaveValue('2');
+  await expect(form.locator('[name="privacyAgree"]')).toBeChecked();
+
+  await form.locator('[name="privacyAgree"]').uncheck();
+  await form.locator('[data-legal="collection-normal"]').click();
+  await returnFromConsent(page);
+  await expect(form.locator('[name="privacyAgree"]')).not.toBeChecked();
+  await form.locator('[name="privacyAgree"]').check();
+  await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();
+  await expect(page.locator('.dialog .form-summary')).toContainText('36,000원');
+  await expect(page.locator('.dialog .form-summary')).toContainText('9,000,000원');
+  await expect(page.locator('.dialog .form-summary')).toContainText('36,000P');
+  await page.locator('.dialog [data-legal="transfer-normal"]').click();
+  await page.getByRole('button', { name: '신청 내용으로 돌아가기', exact: true }).click();
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'normal-review');
+  await page.locator('.dialog [data-action="save-request"]').click();
+  await expect(page.locator('.dialog')).toContainText('본사 전달 전');
+});
+
+test('donor application preserves custom amount and payment selections', async ({ page }, testInfo) => {
+  await openApplication(page, 'donor');
+  await fillSyntheticIdentity(page);
+  const form = page.locator('#applicationForm');
+  await form.locator('[data-amount="custom"]').click();
+  await form.locator('[name="customAmount"]').fill('35000');
+  await form.locator('[data-payment="bank"]').click();
+  await form.locator('[name="payDay"]').selectOption('25');
+  await form.locator('[name="ageAgree"]').check();
+  await form.locator('[name="privacyAgree"]').check();
+  await form.locator('[data-legal="donation"]').click();
+  await expect(page.locator('.dialog')).toContainText('정기후원·환불 기준');
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'donation-consent');
+  await returnFromConsent(page);
+  await expect(form.locator('[name="customAmount"]')).toHaveValue('35000');
+  await expect(form.locator('[name="payment"]')).toHaveValue('bank');
+  await expect(form.locator('[name="payDay"]')).toHaveValue('25');
+  await expect(form.locator('[name="donationAgree"]')).not.toBeChecked();
+  for (const name of ['donationAgree', 'transferAgree']) await form.locator('[name="' + name + '"]').check();
+  await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();
+  await expect(page.locator('.dialog .form-summary')).toContainText('35,000원');
+  await expect(page.locator('.dialog .form-summary')).toContainText('계좌 자동이체');
+  await expect(page.locator('.dialog .form-summary')).toContainText('25일');
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'donation-review');
+  await page.locator('.dialog [data-action="save-request"]').click();
+  await expect(page.locator('.dialog')).toContainText('결제 전');
+  await page.locator('.dialog [data-action="eligibility"]').click();
+  await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeDisabled();
+});
+
+test('existing donors keep membership consent without a duplicate donation form', async ({ page }, testInfo) => {
+  await openApplication(page, 'existing');
+  await fillSyntheticIdentity(page);
+  const form = page.locator('#applicationForm');
+  await expect(form.locator('[name="customAmount"]')).toHaveCount(0);
+  await expect(form.locator('[name="payment"]')).toHaveCount(0);
+  await form.locator('[name="endAgree"]').check();
+  await form.locator('[data-legal="membership"]').click();
+  await expect(page.locator('.dialog')).toContainText('멤버십 이용기준');
+  await noHorizontalOverflow(page);
+  await returnFromConsent(page);
+  await expect(form.locator('[name="endAgree"]')).toBeChecked();
+  await form.locator('[name="endAgree"]').uncheck();
+  await form.locator('[data-legal="membership"]').click();
+  await returnFromConsent(page);
+  await expect(form.locator('[name="endAgree"]')).not.toBeChecked();
+  await expect(form.locator('[name="name"]')).toHaveValue('화면검증');
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'existing-donor-application');
+});
+
+test('benefits direct entry opens the detail and a usable share fallback', async ({ page }, testInfo) => {
+  await page.goto('/stories/benefits/');
+  await expect(page.locator('.dialog')).toContainText('내 일상에 맞는 혜택.');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', publicOrigin + '/stories/benefits/');
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'benefits-detail');
+  await page.locator('.dialog [data-action="share"]').click();
+  await expect(page.locator('.dialog')).toContainText('좋은 이야기는 함께.');
+  await expect(page.getByRole('textbox', { name: '공유 링크' })).toHaveValue(publicOrigin + '/stories/benefits/');
+  await page.getByRole('button', { name: '링크 복사', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__copiedLinks)).toEqual([publicOrigin + '/stories/benefits/']);
+  await expect(page.locator('#toast')).toContainText('링크를 복사했어요.');
+  await noHorizontalOverflow(page);
+  await capture(page, testInfo, 'benefits-share-fallback');
+});
