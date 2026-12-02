@@ -15,7 +15,7 @@ async function capture(page,testInfo,name,fullPage=false){await page.evaluate(()
 async function fits(page){const widths=await page.evaluate(()=>({document:document.documentElement.scrollWidth-document.documentElement.clientWidth,dialogs:[...document.querySelectorAll('.dialog')].map(x=>x.scrollWidth-x.clientWidth)}));expect(widths.document).toBeLessThanOrEqual(1);for(const width of widths.dialogs)expect(width).toBeLessThanOrEqual(1);}
 async function openSearch(page){const search=page.locator('.header-actions [data-action="search"]');const viaMenu=!(await search.isVisible());if(!viaMenu)await search.click();else{await page.getByRole('button',{name:'메뉴 열기',exact:true}).click();await page.locator('.dialog [data-action="search"]').click();}await expect(page.locator('#serviceSearch')).toBeVisible();return viaMenu;}
 test('anonymous live session and public home',async({page},testInfo)=>{
- await page.goto('/');await expect(page.locator('.hero-slide')).toHaveCount(8);await expect(page.locator('.hero-slide.active')).toHaveCount(1);
+ await page.goto('/');await expect(page.locator('script[src="/app.js?v=18"]')).toHaveCount(1);await expect(page.locator('.hero-slide')).toHaveCount(8);await expect(page.locator('.hero-slide.active')).toHaveCount(1);
  const readiness=await page.evaluate(async()=>{const s=await window.ModuaLifeAPI.session();return {configured:s.configured,authorized:s.authorized,regularReady:s.regularReady,billingDaySupported:s.billingDaySupported};});
  expect(readiness).toEqual({configured:true,authorized:false,regularReady:true,billingDaySupported:false});
  await testInfo.attach('anonymous-ready-flags',{body:JSON.stringify(readiness),contentType:'application/json'});
