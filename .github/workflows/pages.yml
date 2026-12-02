@@ -21,6 +21,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium
       - name: Verify actual public pages with writes blocked
+        env:
+          LIVE_UI_KEYBOARD_ONLY: '1'
         run: npx --no-install playwright test --config checks/live/playwright.config.mjs
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: ${{ !cancelled() }}
