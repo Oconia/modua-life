@@ -1,0 +1,11 @@
+# Public content may be indexed. Private data is protected by authenticated APIs.
+# Admin/member documents must expose noindex when implemented; robots is not access control.
+User-agent: *
+Disallow: /api/
+Disallow: /auth/
+Disallow: /*?donation=
+Disallow: /*?lifeReturn=
+Disallow: /*?code=
+Disallow: /*?state=
+
+Sitemap: https://life.modua.co.kr/sitemap.xml

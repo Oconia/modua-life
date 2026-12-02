@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "recordedAt": "2026-12-02T09:12:38.025Z",
+  "status": "architecture design; not a deployed administrator feature",
+  "service": "modua-life",
+  "userRequirements": [
+    "SNS 로그인 후 상조 관리자 등급이 있는 회원에게 관리자 메뉴 제공",
+    "중앙 모두아 전송 전 상조 자체 회원 DB와 관리자 화면으로 독립 운영",
+    "총괄 관리자의 등급 설정·권한 관리·초대·회수",
+    "모바일에서도 접수·회원·관리자 업무 가능",
+    "SEO/AEO/GEO/E-E-A-T를 공개 콘텐츠·관리 구조에 함께 반영"
+  ],
+  "confirmedDecision": "상조 운영 접수함 우선. 이전 운영 접수함/기존 CRM 선택 질문은 이 사용자 지시로 해결됨.",
+  "identity": {
+    "authentication": "Reuse existing GCA Kakao/Naver/Google SNS flow, state/cookie binding and one-time exchange",
+    "memberKey": "life_members.id with unique verified gca_public_id",
+    "authorization": "Life-local active administrator assignment and role capabilities, checked server-side per request",
+    "notAuthority": [
+      "Email/name/phone matching",
+      "Donation/member benefit tier",
+      "GEF administrator flag alone",
+      "Media administrator role alone",
+      "Browser-stored role or hidden menu alone"
+    ],
+    "bootstrap": "Verify the existing user Kakao GCA publicId before one-time initial super-admin assignment; never grant the first visitor or an email match",
+    "centralIdentity": "Persist central memberId mapping after acknowledged API response; no email-only merge"
+  },
+  "loginFlow": [
+    "SNS authentication and callback validation",
+    "Upsert permitted Life profile and local member link once by GCA publicId",
+    "Session response retains all existing card/CSRF fields and adds validated Life admin access block",
+    "Authorized member sees 관리자 entry in My Modua/menu; entry opens /admin/",
+    "All admin APIs recheck active local member, assignment, capability and row scope; return401/403 as appropriate",
+    "Role removal affects the next privileged request and UI refresh without destroying unrelated customer payment state"
+  ],
+  "roles": [
+    {
+      "code": "super_admin",
+      "label": "총괄 관리자",
+      "scope": "all",
+      "duties": [
+        "All service operations",
+        "Define business-role grades and permissions",
+        "Assign/revoke administrators",
+        "Issue/cancel invitations",
+        "Central integration configuration",
+        "Audit and separately controlled exports"
+      ]
+    },
+    {
+      "code": "operations_manager",
+      "label": "운영 관리자",
+      "scope": "all assigned business areas",
+      "duties": [
+        "Member/application management",
+        "Assign cases",
+        "Membership processing based on verified source",
+        "View sync failures and retry when explicitly permitted"
+      ],
+      "excluded": [
+        "Administrator/role grants",
+        "Central credentials/configuration",
+        "Unrestricted export by default"
+      ]
+    },
+    {
+      "code": "case_operator",
+      "label": "담당자",
+      "scope": "assigned cases and minimum necessary linked member details",
+      "duties": [
+        "View assigned applications",
+        "Update permitted processing state and notes"
+      ],
+      "excluded": [
+        "All-member export",
+        "Role changes",
+        "Unassigned member contact data"
+      ]
+    },
+    {
+      "code": "viewer",
+      "label": "조회 전용",
+      "scope": "permitted masked lists and aggregates",
+      "duties": [
+        "Read dashboard and permitted status/history"
+      ],
+      "excluded": [
+        "Write operations",
+        "Raw contact access",
+        "Exports by default"
+      ]
+    }
+  ],
+  "rolePolicy": {
+    "customization": "Super-admin may create/edit business-role grades from allowlisted capabilities; system super-admin status cannot be created by adding a permission to an ordinary role",
+    "capabilityGroups": [
+      "회원 조회/연락처 보기/수정",
+      "신청 조회/처리/담당 배정",
+      "멤버십 조회/처리",
+      "포인트 내역 조회/정정 요청",
+      "중앙 전송 조회/재처리/설정",
+      "관리자 조회/등급·초대 관리",
+      "작업 기록 조회/자료 내보내기"
+    ],
+    "protections": [
+      "Atomic protection against concurrent removal/demotion/suspension of the last active super-admin",
+      "No self-elevation, client-provided roles or cross-service automatic grants",
+      "Capability version changes invalidate cached admin decisions and pending invitations requiring reconfirmation",
+      "Contact unmask and export are separate capabilities with audit records"
+    ]
+  },
+  "invitation": {
+    "existingMember": "Select verified Life/GCA member id, choose grade and allowed scope, save assignment with audit",
+    "newMember": "Issue an expiring one-use invite link; after SNS login bind to actual verified publicId. Unbound-recipient claims remain pending super-admin confirmation.",
+    "email": "Optional delivery contact only; email-less SNS members may use an invite link. Email is not the identity/grant key.",
+    "states": [
+      "issued",
+      "claimed_pending_identity_review",
+      "accepted",
+      "expired",
+      "revoked"
+    ],
+    "defaults": {
+      "expiryHours": 24,
+      "tokenStorage": "Hash only; raw token returned once",
+      "rawTokenTransport": "URL fragment to short-lived protected server claim; do not log query/body token or persist it in browser localStorage"
+    },
+    "validation": [
+      "Authenticated accept POST with CSRF",
+      "Check issuer still super-admin, role active and policy version current",
+      "Bind intended existing member id when known",
+      "Consume claim and grant assignment atomically",
+      "Cancel/reissue creates new token; old token cannot be reused",
+      "Never grant authority on link-preview GET"
+    ]
+  },
+  "menus": [
+    {
+      "name": "운영 홈",
+      "content": "New/pending applications, work queue, expiring invitations and sync errors"
+    },
+    {
+      "name": "신청 접수",
+      "content": "Normal funeral and existing-donor membership queues, owner assignment and processing history"
+    },
+    {
+      "name": "회원",
+      "content": "Life membership, verified identity link, consent and scoped application history"
+    },
+    {
+      "name": "후원·멤버십",
+      "content": "Verified GEF payment references and independent enrollment/benefit lifecycle; no browser-only paid/covered state"
+    },
+    {
+      "name": "포인트",
+      "content": "Verified payment-origin ledger, grants/use/expiry/reversal; inactive until authoritative source is connected"
+    },
+    {
+      "name": "중앙 모두아 연동",
+      "content": "Target state, queue, acknowledged deliveries and controlled retry"
+    },
+    {
+      "name": "관리자·등급·초대",
+      "content": "Super-admin-only operator and business-role management"
+    },
+    {
+      "name": "작업 기록·설정",
+      "content": "Audit, permitted exports, policies and integration settings"
+    }
+  ],
+  "mobile": {
+    "navigation": [
+      "운영 홈",
+      "신청 접수",
+      "회원",
+      "전체 메뉴"
+    ],
+    "list": "Cards with member/application type, state, assignee and time; search on top, filters in a collapsible panel",
+    "detail": "Single-column basic information / processing / history / consent / central delivery sections, with one primary sticky action",
+    "roleEditor": "Grouped capability controls instead of a wide permission matrix",
+    "invitation": "Member/recipient selection → grade/scope review → issue; visible pending/accepted/expired/revoked state",
+    "interaction": "44px target design, keyboard focus, preserved search/filter/scroll on back, no horizontal page overflow at390/768/1440",
+    "bulk": "Explicit selection mode and affected count; no hidden bulk change in ordinary save"
+  },
+  "data": {
+    "ownership": "Life local records are authoritative for Life operations; GCA owns authentication identity, GEF owns card payment truth, future central service owns its received projection",
+    "isolation": "New life_* service tables/repository boundaries; do not reuse media_* roles or donation request payload tables. Physical database separation depends on verified hosting capability, without altering current production donation storage.",
+    "tables": [
+      "life_members",
+      "life_member_profiles",
+      "life_member_consents",
+      "life_admin_role_definitions",
+      "life_admin_role_permissions",
+      "life_admin_assignments",
+      "life_admin_invitations",
+      "life_applications",
+      "life_application_events",
+      "life_membership_records",
+      "life_points_ledger",
+      "life_integration_targets",
+      "life_member_external_ids",
+      "life_sync_outbox",
+      "life_sync_deliveries",
+      "life_audit_events"
+    ],
+    "sensitiveData": "Encrypted profiles and invitation payloads; masked listings; no plaintext contact/token copies in audit",
+    "statesAreSeparate": [
+      "consumer member status",
+      "administrator assignment/grade",
+      "application processing",
+      "verified donation payment",
+      "external enrollment/membership coverage",
+      "points ledger",
+      "central transmission acknowledgment"
+    ],
+    "existingPaymentPreservation": "Existing GEF card/GEF_DEFAULT flow and attempt/nonce locks remain unchanged. No automatic charge/refund/cancel/retry from admin or sync workers."
+  },
+  "centralSync": {
+    "default": "Disabled until central endpoint and schema are agreed; local registration/application/admin work continues",
+    "pattern": "Local member write + immutable versioned outbox record in one atomic transaction, then server-to-server delivery adapter",
+    "eventFields": [
+      "eventId",
+      "schemaVersion",
+      "sourceService",
+      "sourceMemberId",
+      "sourceVersion",
+      "eventType",
+      "occurredAt",
+      "allowlisted member projection and consent references"
+    ],
+    "receiverContract": "Proposed contract only. Actual central URL/credentials/schema not yet verified.",
+    "idempotency": "Stable eventId/payload hash, receiver unique source id + version, acknowledged delivery and stored central id",
+    "failure": "Queued/retryable/acknowledged/rejected states, bounded backoff for transport/429/5xx, no blocking local work, no success merely from sending a request",
+    "withdrawal": "Supersede queued disallowed profile events and send minimal withdrawal/tombstone event with higher source version; reject late older updates; preserve audit without unnecessary personal payload",
+    "excludedByDefault": [
+      "Administrator grants and invite tokens",
+      "Session/CSRF/payment secrets",
+      "Full payment/card records",
+      "All-member dump unrelated to target agreement"
+    ]
+  },
+  "proposedRoutes": {
+    "publicAdminShell": "/admin/ (static shell only; no private data embedded)",
+    "session": "GET /api/life/session (backward-compatible optional admin access)",
+    "adminContext": "GET /api/life/admin/context",
+    "members": "/api/life/admin/members",
+    "applications": "/api/life/admin/applications",
+    "roles": "/api/life/admin/roles",
+    "assignments": "/api/life/admin/administrators",
+    "invitations": "/api/life/admin/invitations",
+    "sync": "/api/life/admin/integrations/central",
+    "audit": "/api/life/admin/audit",
+    "memberExport": "Versioned scoped server-to-server member projection; endpoint finalized against central contract"
+  },
+  "seoAeoGeoEeat": {
+    "public": [
+      "Semantic visible HTML for service stories and truthful questions/answers",
+      "Unique canonical/title/description/social metadata, sitemap and crawler policy",
+      "Structured data matches visible content and real operating/provider/recipient roles",
+      "Source/basis dates, responsible organization, contact and correction/verification workflow"
+    ],
+    "private": [
+      "Admin/member/search-history/invite/auth/payment-result data excluded from public sitemap and indexing",
+      "No personal data or secrets in pre-rendered HTML/JSON-LD",
+      "robots/noindex supplement authentication; do not serve as access control"
+    ],
+    "adminWorkflow": [
+      "Content owner/reviewer and factual source references",
+      "Meaningful content updated date, not every unrelated deployment",
+      "Public preview, metadata/structured-data check and link/mobile validation before publish",
+      "No fabricated authors/credentials/reviews/ratings or guarantees of AI/search placement"
+    ]
+  },
+  "phases": [
+    "1 Life member/profile link, server role/capability layer and verified initial super-admin",
+    "2 Responsive admin shell, applications/member storage and operator queue",
+    "3 Super-admin grade editor, existing-member assignment, invitation/accept/revoke and audit",
+    "4 Versioned central member API/outbox adapter; enabled only with verified receiver contract",
+    "5 Authoritative partner enrollment and payment/refund-origin points integration"
+  ],
+  "acceptance": [
+    "Anonymous/non-admin/direct API access denied",
+    "Admin menu/page/API reflect the same current role",
+    "Grade removal/current policy change applies to active sessions",
+    "Concurrent last-super-admin removals cannot lock out all owners",
+    "Expired/reused/revoked/wrong-member invite and revoked issuer cannot grant access",
+    "Email-less SNS member can use intended identity flow",
+    "Local operation continues while central API is unavailable",
+    "Duplicate/out-of-order delivery cannot create duplicate members or resurrect withdrawn data",
+    "No mocked success for real payment/enrollment/points",
+    "Mobile390/foldable768/PC1440 keyboard/touch/layout/back state checks",
+    "Private routes/data absent from sitemap/public HTML/structured data"
+  ],
+  "references": [
+    {
+      "path": "integrations/modua-media-life-adapter/.sites-checkout/worker/admin-roles.mjs",
+      "reuse": "GCA publicId role lookup",
+      "difference": "Life tables and role policies separate"
+    },
+    {
+      "path": "integrations/modua-media-life-adapter/.sites-checkout/worker/admin-management.mjs",
+      "reuse": "Invitation hashing/atomic acceptance/issuer recheck",
+      "difference": "Do not require email or inherit Media authority"
+    },
+    {
+      "path": "integrations/reference/Challenge_V2_API/src/auth/admin-session.guard.ts",
+      "reuse": "Server authorization and fail-closed status check",
+      "difference": "Current GEF authority is central; must not treat its legacy local role repository as current source or inherit it for Life"
+    },
+    {
+      "path": "integrations/reference/NEW_GEF_PROJECT_v2/apps/web/src/components/organisms/admin/AdminNavigation.tsx",
+      "reuse": "Desktop/mobile navigation split",
+      "difference": "Mobile cards and current server capabilities required; reference sample UI is not production proof"
+    }
+  ]
+}
