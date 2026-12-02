@@ -164,7 +164,7 @@ for (const type of ['normal', 'donor', 'existing']) {
   });
 }
 
-test('custom donation and point examples preserve their numeric limits', async ({ page }, testInfo) => {
+test('custom donation retains numeric limits and an unconfirmed wallet cannot spend', async ({ page }, testInfo) => {
   await openApplication(page, 'donor');
   const form = page.locator('#applicationForm');
   await form.locator('[data-amount="custom"]').click();
@@ -183,25 +183,12 @@ test('custom donation and point examples preserve their numeric limits', async (
   await page.locator('.dialog [data-action="home"]').click();
   await page.locator('.header [data-action="account"]').click();
   await page.locator('.dialog [data-action="wallet"]').click();
-  await page.locator('.dialog [data-action="point-donate"]').click();
-  const points = page.getByRole('spinbutton', { name: '후원할 포인트', exact: true });
-  await expect(points).toHaveValue('');
-  await expect(points).toHaveAttribute('placeholder', '포인트 · 예: 5,000P');
-  await expect(points).toHaveAttribute('inputmode', 'numeric');
-  await placeholderFits(points);
-  await expect(captionFor(points)).toBeHidden();
-  const maximum = Number(await points.getAttribute('max'));
-  await points.fill(String(maximum + 1));
-  expect(await points.evaluate(input => input.validity.rangeOverflow)).toBe(true);
-  await points.fill(String(Math.min(5000, maximum)));
-  expect(await points.evaluate(input => input.checkValidity())).toBe(true);
-  await page.locator('.dialog [data-action="close"]').last().focus();
-  await captionFitsInside(points);
-  await captureDialog(page, testInfo, 'point-filled-input-caption');
-  await points.clear();
-  await page.locator('.dialog [data-action="close"]').last().focus();
-  await expect(captionFor(points)).toBeHidden();
-  await captureDialog(page, testInfo, 'point-donation-example');
+  await expect(page.locator('.balance-card strong')).toHaveText('확인 전');
+  await expect(page.getByRole('button', { name: '단체 후원하기', exact: true })).toBeDisabled();
+  await expect(page.locator('#pointForm')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '포인트 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
+  await expect(page.locator('.wallet-row')).toHaveCount(0);
+  await captureDialog(page, testInfo, 'point-balance-unconfirmed');
 });
 
 test('search example fits the viewport and the share link stays a real readonly URL', async ({ page }, testInfo) => {

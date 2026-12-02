@@ -114,9 +114,11 @@ async function request(path, method = 'GET', data) {
 
 function sessionView(payload) {
   for (const key of ['configured', 'authorized', 'regularReady', 'billingDaySupported']) if (typeof payload[key] !== 'boolean') throw invalid();
+  if (payload.authorized ? !validId(payload.memberPublicId) : payload.memberPublicId !== null) throw invalid('INVALID_MEMBER_ID');
   if (typeof payload.csrf !== 'string' || payload.csrf.length > 1024 || CONTROLS.test(payload.csrf) || (payload.configured && !payload.csrf)) throw invalid();
   const result = {
     configured: payload.configured, authorized: payload.authorized, csrf: payload.csrf,
+    memberPublicId: payload.authorized ? payload.memberPublicId.toLowerCase() : null,
     regularReady: payload.regularReady, billingDaySupported: payload.billingDaySupported,
   };
   if (payload.profile !== undefined && payload.profile !== null) {

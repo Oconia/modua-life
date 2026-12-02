@@ -51,7 +51,7 @@ test('card checkout sends consent once and verifies the first payment before mem
   expect(sent.consent.documents).toEqual(['eligibility-donor','collection-donor','donation','transfer-donor']);
   expect(sent.consent.version).toBeTruthy();
   expect(Number.isNaN(Date.parse(sent.consent.acceptedAt))).toBe(false);
-  expect(await page.evaluate(() => sessionStorage.getItem('modua.life.attempt'))).toBe(mockAttemptId);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('modua.life.attempt')).attemptId)).toBe(mockAttemptId);
   await page.locator('.dialog [data-action="account"]').click();
   await expect(page.locator('.dialog')).not.toContainText('신청 가능');
   await page.locator('.dialog [data-action="eligibility"]').click();
@@ -99,7 +99,7 @@ test('an interrupted checkout reads the same nonce and never retries the charge 
   await captureDonation(page, testInfo, 'interrupted-checkout-pending');
   expect(lifeMock.checkoutCalls).toHaveLength(1);
   expect(lifeMock.attemptLookups).toContain(lifeMock.checkoutCalls[0].nonce);
-  expect(await page.evaluate(() => sessionStorage.getItem('modua.life.attempt'))).toBe(mockAttemptId);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('modua.life.attempt')).attemptId)).toBe(mockAttemptId);
   lifeMock.statusOverride = 'PAID';
   await page.locator('[data-action="check-donation"]').click();
   await expect(page.locator('.success-title')).toContainText('첫 후원금 결제를 확인');

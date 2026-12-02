@@ -263,8 +263,9 @@ test('normal application keeps identity, units and consent choices', async ({ pa
   await page.getByRole('button', { name: '신청 내용으로 돌아가기', exact: true }).click();
   await noHorizontalOverflow(page);
   await capture(page, testInfo, 'normal-review');
-  await page.locator('.dialog [data-action="save-request"]').click();
-  await expect(page.locator('.dialog')).toContainText('본사 전달 전');
+  await expect(page.locator('.dialog [data-action="save-request"]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '가입 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
+  await expect(page.locator('.dialog')).toContainText('신청 접수와 계약은 상담으로 진행됩니다.');
 });
 
 test('donor application preserves custom amount and payment selections', async ({ page }, testInfo) => {
