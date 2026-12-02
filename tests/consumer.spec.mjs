@@ -110,6 +110,74 @@ test('home and all eight stories fit the consumer viewport', async ({ page }, te
   await expect(page.locator('.hero-slide.active')).toHaveAttribute('data-slide', '0');
 });
 
+async function startAutoplayAudit(page) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('/');
+  await expect(page.locator('.hero')).toBeInViewport({ ratio: 0.2 });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+}
+
+test('autoplay keeps wrapping through three complete cycles', async ({ page }, testInfo) => {
+  await startAutoplayAudit(page);
+  const active = page.locator('.hero-slide.active');
+  const first = Number(await active.getAttribute('data-slide'));
+  const sequence = [first];
+  for (let step = 1; step <= 24; step++) {
+    await page.clock.fastForward(8000);
+    const expected = (first + step) % 8;
+    await expect(active).toHaveAttribute('data-slide', String(expected));
+    sequence.push(expected);
+  }
+  await testInfo.attach('autoplay-three-cycles', {
+    body: JSON.stringify({ intervalMs: 8000, sequence }), contentType: 'application/json',
+  });
+});
+
+test('autoplay resumes after pointer-opened dialogs and a manual swipe', async ({ page }) => {
+  await startAutoplayAudit(page);
+  const active = page.locator('.hero-slide.active');
+  for (const selector of ['.hero-copy .btn', '.hero-share']) {
+    const before = Number(await active.getAttribute('data-slide'));
+    await active.locator(selector).click();
+    await expect(page.locator('.dialog')).toBeVisible();
+    await page.clock.fastForward(16000);
+    await expect(active).toHaveAttribute('data-slide', String(before));
+    await page.getByRole('button', { name: '닫기', exact: true }).click();
+    await expect(page.locator('.dialog')).toHaveCount(0);
+    await expect(active.locator(selector)).toBeFocused();
+    await page.clock.fastForward(8000);
+    await expect(active).toHaveAttribute('data-slide', String((before + 1) % 8));
+  }
+
+  const beforeSwipe = Number(await active.getAttribute('data-slide'));
+  const box = await page.locator('#heroTrack').boundingBox();
+  const y = box.y + Math.min(90, box.height / 4);
+  await page.mouse.move(box.x + box.width * 0.78, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.22, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(active).toHaveAttribute('data-slide', String((beforeSwipe + 1) % 8));
+  await page.clock.fastForward(8000);
+  await expect(active).toHaveAttribute('data-slide', String((beforeSwipe + 1) % 8));
+  await page.clock.fastForward(8000);
+  await expect(active).toHaveAttribute('data-slide', String((beforeSwipe + 2) % 8));
+});
+
+test('autoplay respects keyboard focus and resumes when focus leaves the hero', async ({ page }) => {
+  await startAutoplayAudit(page);
+  const active = page.locator('.hero-slide.active');
+  const before = Number(await active.getAttribute('data-slide'));
+  await active.locator('.hero-copy .btn').focus();
+  await page.keyboard.press('Tab');
+  await expect(active.locator('.hero-share')).toBeFocused();
+  await page.clock.fastForward(16000);
+  await expect(active).toHaveAttribute('data-slide', String(before));
+  await page.keyboard.press('Tab');
+  await page.clock.fastForward(8000);
+  await expect(active).toHaveAttribute('data-slide', String((before + 1) % 8));
+});
+
 test('normal application keeps identity, units and consent choices', async ({ page }, testInfo) => {
   await openApplication(page, 'normal');
   await fillSyntheticIdentity(page);

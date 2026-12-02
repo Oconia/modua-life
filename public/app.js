@@ -189,7 +189,9 @@ function setSlide(index,manual=false){const slides=$$('.hero-slide');if(!slides.
 let startX=0,startY=0,down=false;
 const hero=$('#heroTrack');hero.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;startX=e.clientX;startY=e.clientY;down=true;});hero.addEventListener('pointerup',e=>{if(!down)return;down=false;const dx=e.clientX-startX,dy=e.clientY-startY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)setSlide(state.slide+(dx<0?1:-1),true);});hero.addEventListener('pointercancel',()=>down=false);hero.addEventListener('dragstart',e=>e.preventDefault());
 new IntersectionObserver(entries=>state.heroVisible=entries[0].isIntersecting,{threshold:.2}).observe($('.hero'));
-setInterval(()=>{if(!state.paused&&!document.hidden&&state.heroVisible&&!state.stack.length&&Date.now()>state.manualUntil&&!$('.hero').contains(document.activeElement))setSlide(state.slide+1);},8000);
+// Pointer clicks must not leave autoplay paused after a dialog returns focus.
+// Keep the current story still while a keyboard user is interacting with it.
+setInterval(()=>{if(!state.paused&&!document.hidden&&state.heroVisible&&!state.stack.length&&Date.now()>state.manualUntil&&!hero.querySelector(':focus-visible'))setSlide(state.slide+1);},8000);
 history.replaceState({modua:true,layers:[]},'',location.href);
 paintIcons();selectTab('funeral');setSlide(0);
 $('#faqList').innerHTML=Catalog.faq.map(q=>`<details class="faq-item"><summary>${esc(q.q)}</summary><div class="faq-answer">${esc(q.a)}</div></details>`).join('');
