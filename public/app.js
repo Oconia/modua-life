@@ -1,5 +1,8 @@
 (() => {
 'use strict';
+const privateDocument=/^\/(?:admin|account|auth|payment)(?:\/|$)/.test(location.pathname)||['donation','lifeReturn','code','state'].some(key=>new URLSearchParams(location.search).has(key));
+if(privateDocument){let robots=document.querySelector('meta[name="robots"]');if(!robots){robots=document.createElement('meta');robots.name='robots';document.head.append(robots);}robots.content='noindex, nofollow';document.querySelector('#site-structured-data')?.remove();}
+
 const $ = (s,r=document) => r.querySelector(s);
 const $$ = (s,r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,6 +29,7 @@ const icons = {
 const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24">${icons[name]||icons.heart}</svg>`;
 function paintIcons(root=document){$$('[data-icon]',root).forEach(el=>el.innerHTML=icon(el.dataset.icon));}
 const LIFE = window.ModuaLifeAPI;
+const PRESENTATION = window.ModuaPresentation;
 const ATTEMPT_KEY = 'modua.life.attempt';
 const CONTINUE_KEY = 'modua.life.continue';
 const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -86,16 +90,22 @@ function openLayer(desc,replace=false){
  if(!state.stack.length){state.scrollBefore=window.scrollY;state.focusBefore=document.activeElement;}
  state.stack=replace?[...state.stack.slice(0,-1),desc]:[...state.stack,desc];
  const next={modua:true,layers:state.stack};
- if(replace)history.replaceState(next,'',location.href);else history.pushState(next,'',location.href);
+ const layerUrl=desc.kind==='story'?'/stories/'+encodeURIComponent(desc.key)+'/':location.href;
+ if(replace)history.replaceState(next,'',layerUrl);else history.pushState(next,'',layerUrl);
  renderLayer();
 }
 function closeLayer(){if(!state.stack.length)return;rememberDraft();history.back();}
 function renderLayer(){
  const top=state.stack.at(-1);const root=$('#overlayRoot');
+ document.body.classList.toggle('static-story',top?.kind==='story');
+ const privateLayer=top&&['search','login','apply','review','account','eligibility','requests','requestDetail','result','donationManage','donationResult','endDonation','wallet','pointReview','pointResult'].includes(top.kind);
+ const robots=document.querySelector('meta[name="robots"]');
+ if(robots)robots.content=privateDocument||privateLayer?'noindex, nofollow':'index, follow, max-image-preview:large';
+ if(privateDocument||privateLayer)document.querySelector('#site-structured-data')?.remove();else window.ModuaDiscovery.syncDocument(location.pathname);
  if(!top){root.innerHTML='';document.body.classList.remove('modal-open');$$('.header,main,.footer,.mobile-bar,.topline').forEach(el=>el.inert=false);window.scrollTo(0,state.scrollBefore);state.focusBefore?.focus?.({preventScroll:true});return;}
  document.body.classList.add('modal-open');$$('.header,main,.footer,.mobile-bar,.topline').forEach(el=>el.inert=true);
  const view=views[top.kind](top);
- root.innerHTML=`<div class="overlay-backdrop" data-overlay-backdrop><section class="dialog ${view.class||''}" role="dialog" aria-modal="true" aria-label="${esc(view.label)}" tabindex="-1"><div class="dialog-top"><button class="icon-btn" data-action="close" aria-label="뒤로가기">${icon('back')}</button><strong>${esc(view.label)}</strong><div class="dialog-top-actions">${top.kind==='story'?`<button class="icon-btn" data-action="share" data-story="${top.key}" aria-label="콘텐츠 공유">${icon('share')}</button>`:''}<button class="icon-btn" data-action="home" aria-label="모두아 홈">${icon('home')}</button><button class="icon-btn" data-action="close" aria-label="닫기">${icon('close')}</button></div></div>${view.html}</section></div>`;
+ root.innerHTML=PRESENTATION.overlay(view,top);
  paintIcons(root);bindLayer(top);
  const dialog=$('.dialog');
  if(top.viewState)$$('details',dialog).forEach((el,i)=>el.open=top.viewState.openDetails.includes(i));
@@ -125,9 +135,7 @@ const views={
  </div>
  <div class="brochure-viewport" tabindex="0" role="region" aria-label="SONO 450 상품 안내서"><div class="brochure-pages"><figure class="brochure-page" data-page="1" aria-label="1쪽"><img src="/assets/brochure/sono450-1.webp" width="1654" height="2339" alt="SONO 450 상품 안내서 1쪽" decoding="async" loading="eager"></figure><figure class="brochure-page" data-page="2" aria-label="2쪽"><img src="/assets/brochure/sono450-2.webp" width="1654" height="2339" alt="SONO 450 상품 안내서 2쪽" decoding="async" loading="lazy"></figure><figure class="brochure-page" data-page="3" aria-label="3쪽"><img src="/assets/brochure/sono450-3.webp" width="1654" height="2339" alt="SONO 450 상품 안내서 3쪽" decoding="async" loading="lazy"></figure><figure class="brochure-page" data-page="4" aria-label="4쪽"><img src="/assets/brochure/sono450-4.webp" width="1654" height="2339" alt="SONO 450 상품 안내서 4쪽" decoding="async" loading="lazy"></figure></div></div>
 </div>`};},
- story(d){const s=Catalog.story(d.key);let body=s.body;
-  if(d.key==='normal'){body+=`<div class="story-full-catalog">${[['funeral','장례 서비스 전체'],['health','헬스케어 전체'],['life','전환·생활 혜택'],['cards','제휴카드'],['terms','납입·환급 조건']].map(([tab,title])=>`<details class="faq-item"><summary>${title}</summary><div class="faq-answer">${Catalog.html(tab)}</div></details>`).join('')}</div>`;}
-  return {label:d.key==='normal'?'SONO 450':s.kicker,class:'full-mobile',html:`${s.asset?`<div class="dialog-hero"><img src="${s.asset}" alt="${esc(s.title)}"></div>`:''}<div class="dialog-body"><p class="dialog-kicker">${s.kicker}</p><h2 class="dialog-title">${s.title}</h2><div class="story-body">${body}</div></div><div class="dialog-bottom"><button class="btn btn-dark" data-action="${s.actionType==='points'?'wallet':'apply'}" data-type="${s.actionType}">${s.actionLabel}</button></div>`};},
+ story(d){return PRESENTATION.story(d.key);},
  login(d){return {label:'SNS 회원가입·로그인',class:'narrow',html:`<div class="dialog-body"><div class="wordmark">modua<span class="brand-dot">.</span></div><h2 class="login-title">좋은 일상,<br>함께 시작해요.</h2><p class="login-sub">모두아 계정으로 이어집니다.</p><button class="social-btn kakao" data-action="social" data-provider="kakao"><span class="social-glyph">●</span>카카오로 계속하기</button><button class="social-btn naver" data-action="social" data-provider="naver"><span class="social-glyph">N</span>네이버로 계속하기</button><button class="social-btn google" data-action="social" data-provider="google"><svg class="google-mark" aria-hidden="true" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.797 2.716v2.258h2.909c1.702-1.567 2.684-3.875 2.684-6.615Z"/><path fill="#34A853" d="M9 18c2.43 0 4.468-.806 5.956-2.18l-2.909-2.258c-.806.54-1.835.86-3.047.86-2.344 0-4.328-1.585-5.036-3.715H.957v2.332A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.592.102-1.168.282-1.707V4.961H.957A9 9 0 0 0 0 9c0 1.452.347 2.827.957 4.039l3.007-2.332Z"/><path fill="#EA4335" d="M9 3.578c1.321 0 2.507.454 3.439 1.346l2.58-2.58C13.464.891 11.425 0 9 0A9 9 0 0 0 .957 4.961l3.007 2.332C4.672 5.163 6.656 3.578 9 3.578Z"/></svg>구글로 계속하기</button></div>`};},
  apply(d){const type=d.type;const normal=type==='normal';const existing=type==='existing';const draft=state.drafts[type]||{};if(type==='donor'){draft.payment='card';draft.payDay='GEF_DEFAULT';}
   if(draft.amount)state.selectedAmount=draft.amount;
@@ -172,7 +180,7 @@ function bindLayer(top){
 function renderSearch(query){const items=[['normal','일반 상조 가입','월 18,000원 · SONO 450 · 총 450만원'],['membership','정기후원자 멤버십','월 3만원 이상 · 재단 비용 부담'],['points','후원 포인트','납입 다음 달 동일 금액 · 1년간'],['health','헬스케어','6회 납부 · 24개월 · 본인과 직계가족'],['farewell','장례 서비스','장례지도사 · 의전 · 차량 · 상복'],['resort','소노 멤버십','리조트 · 오션월드 · 비발디파크'],['cruise','전환 서비스','크루즈 · 해외여행 · 골프 · 어학연수']];const q=query.trim().toLowerCase();const filtered=items.filter(row=>!q||row.join(' ').toLowerCase().includes(q));$('#searchResults').innerHTML=filtered.length?filtered.map(([key,title,desc])=>`<button class="search-result" data-action="detail" data-story="${key}"><span><strong>${title}</strong><p>${desc}</p></span>${icon('chevron')}</button>`).join(''):'<p class="empty-state">찾는 이야기가 없어요. 다른 단어로 검색해 주세요.</p>';}
 document.addEventListener('click',async e=>{
  const btn=e.target.closest('[data-action]');
- if(btn){const action=btn.dataset.action;const top=state.stack.at(-1);if(['home','nav-section','brochure','search'].includes(action))e.preventDefault();
+ if(btn){const action=btn.dataset.action;const top=state.stack.at(-1);if(action==='detail'&&btn.tagName==='A'&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0))return;if(['home','nav-section','brochure','search','detail'].includes(action))e.preventDefault();
  switch(action){
   case 'home':goHome();break;case 'close':closeLayer();break;
   case 'brochure':openLayer({kind:'brochure'});break;
@@ -219,9 +227,10 @@ new IntersectionObserver(entries=>state.heroVisible=entries[0].isIntersecting,{t
 // Pointer clicks must not leave autoplay paused after a dialog returns focus.
 // Keep the current story still while a keyboard user is interacting with it.
 setInterval(()=>{if(!state.paused&&!document.hidden&&state.heroVisible&&!state.stack.length&&Date.now()>state.manualUntil&&!hero.querySelector(':focus-visible'))setSlide(state.slide+1);},8000);
-history.replaceState({modua:true,layers:[]},'',location.href);
+const initial=window.INITIAL_STORY||location.pathname.match(/^\/stories\/([^/]+)/)?.[1];
+history.replaceState({modua:true,layers:[]},'',initial?'/':location.href);
 paintIcons();selectTab('funeral');setSlide(0);
-$('#faqList').innerHTML=Catalog.faq.map(q=>`<details class="faq-item"><summary>${esc(q.q)}</summary><div class="faq-answer">${esc(q.a)}</div></details>`).join('');
-const initial=window.INITIAL_STORY||location.pathname.match(/^\/stories\/([^/]+)/)?.[1];if(initial&&shareTitle[initial])openLayer({kind:'story',key:initial});
+$('#faqList').innerHTML=PRESENTATION.faq();
+if(initial&&shareTitle[initial])openLayer({kind:'story',key:initial});
 initializeLife();
 })();

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "validate": "node scripts/validate-site.mjs",
-    "test:consumer": "playwright test"
+    "test:consumer": "playwright test",
+    "build:discovery": "node scripts/build-discovery.mjs",
+    "check:discovery": "node scripts/build-discovery.mjs --check && node scripts/validate-discovery.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
