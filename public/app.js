@@ -140,7 +140,7 @@ function closeLayer(){if(!state.stack.length)return;rememberDraft();rememberLaye
 function renderLayer(){
  const top=state.stack.at(-1);const root=$('#overlayRoot');
  document.body.classList.toggle('static-story',top?.kind==='story');
- const privateLayer=top&&['search','login','apply','review','account','eligibility','requests','requestDetail','result','donationManage','donationResult','endDonation','wallet','pointReview','pointResult'].includes(top.kind);
+ const privateLayer=isPrivateView(top)||Boolean(top&&['search','login'].includes(top.kind));
  const robots=document.querySelector('meta[name="robots"]');
  if(robots)robots.content=privateDocument||privateLayer?'noindex, nofollow':'index, follow, max-image-preview:large';
  if(privateDocument||privateLayer)document.querySelector('#site-structured-data')?.remove();else window.ModuaDiscovery.syncDocument(location.pathname);

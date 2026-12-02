@@ -44,6 +44,14 @@ jobs:
             playwright-report/
           retention-days: 7
           if-no-files-found: warn
+      - name: Preserve printable review copies
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: ${{ !cancelled() }}
+        with:
+          name: print-proofs-${{ github.run_id }}
+          path: test-results/**/print-*.pdf
+          retention-days: 7
+          if-no-files-found: warn
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         if: github.event_name != 'pull_request'
         with:
