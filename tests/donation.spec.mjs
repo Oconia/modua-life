@@ -17,6 +17,14 @@ const test = base.extend({
   }, { auto: true }],
 });
 
+
+async function captureDonation(page, testInfo, name) {
+  await page.evaluate(() => document.fonts.ready);
+  const filename = testInfo.outputPath(name + '.png');
+  await page.locator('.dialog').screenshot({ path: filename, animations: 'disabled' });
+  await testInfo.attach(name, { path: filename, contentType: 'image/png' });
+}
+
 async function donorReview(page) {
   await page.goto('/');
   await page.locator('#ways [data-action="apply"][data-type="donor"]').click();
@@ -31,11 +39,12 @@ async function donorReview(page) {
   await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();
 }
 
-test('card checkout sends consent once and verifies the first payment before membership', async ({ page, lifeMock }) => {
+test('card checkout sends consent once and verifies the first payment before membership', async ({ page, lifeMock }, testInfo) => {
   lifeMock.checkoutDelayMs = 250;
   await donorReview(page);
   await page.locator('.dialog [data-action="save-request"]').click({ clickCount: 2 });
   await expect(page.locator('.success-title')).toContainText('결제 결과 확인 중');
+  await captureDonation(page, testInfo, 'donation-pending');
   expect(lifeMock.checkoutCalls).toHaveLength(1);
   const sent = lifeMock.checkoutCalls[0];
   expect(sent).toMatchObject({ payment: 'card', payDay: 'GEF_DEFAULT', amount: 30000, name: '화면검증', phone: '01000000000' });
@@ -52,36 +61,42 @@ test('card checkout sends consent once and verifies the first payment before mem
   lifeMock.statusOverride = 'PAID';
   await page.locator('[data-action="check-donation"]').click();
   await expect(page.locator('.success-title')).toContainText('첫 후원금 결제를 확인');
+  await captureDonation(page, testInfo, 'donation-paid');
   await page.locator('.dialog [data-action="eligibility"]').click();
   await expect(page.locator('[data-action="existing-apply"]')).toBeEnabled();
   expect(lifeMock.checkoutCalls).toHaveLength(1);
+  await captureDonation(page, testInfo, 'donation-paid-membership');
 });
 
-test('a forged paid return query cannot create a paid state', async ({ page, lifeMock }) => {
+test('a forged paid return query cannot create a paid state', async ({ page, lifeMock }, testInfo) => {
   lifeMock.authorized = true; lifeMock.statusOverride = 'PENDING';
   await page.goto('/?donation=' + mockAttemptId + '&status=PAID');
   await expect(page.locator('.success-title')).toContainText('결제 결과 확인 중');
   await expect(page.locator('.dialog')).not.toContainText('첫 후원금 결제를 확인했어요.');
   expect(lifeMock.checkoutCalls).toHaveLength(0);
+  await captureDonation(page, testInfo, 'forged-return-remains-pending');
 });
 
 for (const status of ['FAILED','CANCELLED']) {
-  test(status + ' is shown from server evidence without automatically charging again', async ({ page, lifeMock }) => {
+  test(status + ' is shown from server evidence without automatically charging again', async ({ page, lifeMock }, testInfo) => {
     lifeMock.authorized = true; lifeMock.statusOverride = status;
     await page.goto('/?donation=' + mockAttemptId);
     await expect(page.locator('.success-title')).toContainText(status === 'FAILED' ? '결제가 완료되지' : '결제가 취소');
+    await captureDonation(page, testInfo, 'donation-' + status.toLowerCase());
     await page.locator('[data-action="retry-donation"]').click();
     await expect(page.locator('#applicationForm')).toBeVisible();
     await expect(page.getByRole('textbox', { name: '이름', exact: true })).toHaveValue('화면검증');
     expect(lifeMock.checkoutCalls).toHaveLength(0);
+    await captureDonation(page, testInfo, 'donation-' + status.toLowerCase() + '-restored-form');
   });
 }
 
-test('an interrupted checkout reads the same nonce and never retries the charge automatically', async ({ page, lifeMock }) => {
+test('an interrupted checkout reads the same nonce and never retries the charge automatically', async ({ page, lifeMock }, testInfo) => {
   lifeMock.abortCheckout = true;
   await donorReview(page);
   await page.locator('.dialog [data-action="save-request"]').click();
   await expect(page.locator('.success-title')).toContainText('결제 결과 확인 중');
+  await captureDonation(page, testInfo, 'interrupted-checkout-pending');
   expect(lifeMock.checkoutCalls).toHaveLength(1);
   expect(lifeMock.attemptLookups).toContain(lifeMock.checkoutCalls[0].nonce);
   expect(await page.evaluate(() => sessionStorage.getItem('modua.life.attempt'))).toBe(mockAttemptId);
@@ -89,17 +104,19 @@ test('an interrupted checkout reads the same nonce and never retries the charge 
   await page.locator('[data-action="check-donation"]').click();
   await expect(page.locator('.success-title')).toContainText('첫 후원금 결제를 확인');
   expect(lifeMock.checkoutCalls).toHaveLength(1);
+  await captureDonation(page, testInfo, 'interrupted-checkout-paid');
 });
 
-test('the previous browser-only sign-in flag cannot authorize donation evidence', async ({ page, lifeMock }) => {
+test('the previous browser-only sign-in flag cannot authorize donation evidence', async ({ page, lifeMock }, testInfo) => {
   await page.addInitScript(() => sessionStorage.setItem('modua.signedIn','1'));
   await page.goto('/?donation=' + mockAttemptId + '&status=PAID');
   await expect(page.locator('.dialog')).toContainText('카카오로 계속하기');
   await expect(page.locator('.dialog')).not.toContainText('첫 후원금 결제를 확인했어요.');
   expect(lifeMock.checkoutCalls).toHaveLength(0);
+  await captureDonation(page, testInfo, 'donation-sign-in-required');
 });
 
-test('a purged request retains payment evidence and links to the foundation for ending support', async ({ page, lifeMock }) => {
+test('a purged request retains payment evidence and links to the foundation for ending support', async ({ page, lifeMock }, testInfo) => {
   lifeMock.authorized = true; lifeMock.statusOverride = 'PAID'; lifeMock.nullRequest = true; lifeMock.latestAttemptId = mockAttemptId;
   await page.goto('/');
   await page.locator('.header [data-action="account"]').click();
@@ -108,4 +125,5 @@ test('a purged request retains payment evidence and links to the foundation for 
   await expect(page.getByRole('link', { name: '재단에 종료 요청', exact: true })).toHaveAttribute('href', 'mailto:info@gef.kr?subject=정기후원%20종료%20요청');
   await expect(page.locator('.dialog')).not.toContainText('후원 종료 반영');
   expect(lifeMock.checkoutCalls).toHaveLength(0);
+  await captureDonation(page, testInfo, 'donation-foundation-contact');
 });

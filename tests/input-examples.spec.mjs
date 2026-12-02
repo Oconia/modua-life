@@ -65,6 +65,49 @@ async function placeholderFits(field) {
   expect(sizes.text, 'The input example must fit without clipping').toBeLessThanOrEqual(sizes.available + 1);
 }
 
+
+function captionFor(field) {
+  return field.locator('..').locator('.field-caption');
+}
+
+async function captionFitsInside(field) {
+  await field.scrollIntoViewIfNeeded();
+  await expect(captionFor(field)).toBeVisible();
+  const bounds = await field.evaluate(input => {
+    const label = [...input.labels].find(item => item.classList.contains('field-caption'));
+    const inputBox = input.getBoundingClientRect(), labelBox = label.getBoundingClientRect();
+    const style = getComputedStyle(input);
+    const sample = document.createElement('span');
+    sample.textContent = input.value;
+    Object.assign(sample.style, {
+      position: 'fixed', left: '-10000px', whiteSpace: 'pre',
+      fontFamily: style.fontFamily, fontSize: style.fontSize, fontWeight: style.fontWeight,
+      fontStyle: style.fontStyle, letterSpacing: style.letterSpacing,
+    });
+    document.body.appendChild(sample);
+    const typedWidth = sample.getBoundingClientRect().width;
+    sample.remove();
+    return {
+      input: { left: inputBox.left, right: inputBox.right, top: inputBox.top, bottom: inputBox.bottom },
+      caption: { left: labelBox.left, right: labelBox.right, top: labelBox.top, bottom: labelBox.bottom },
+      textTop: inputBox.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
+      textBottom: inputBox.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop) + parseFloat(style.lineHeight),
+      innerBottom: inputBox.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom),
+      typedWidth,
+      available: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      labelFor: label.htmlFor, inputId: input.id,
+    };
+  });
+  expect(bounds.labelFor).toBe(bounds.inputId);
+  expect(bounds.caption.left).toBeGreaterThan(bounds.input.left);
+  expect(bounds.caption.right).toBeLessThan(bounds.input.right);
+  expect(bounds.caption.top).toBeGreaterThan(bounds.input.top);
+  expect(bounds.caption.bottom, 'The caption stays inside the input border').toBeLessThan(bounds.input.bottom);
+  expect(bounds.caption.bottom, 'The typed line must start below the caption').toBeLessThanOrEqual(bounds.textTop);
+  expect(bounds.textBottom, 'The typed line must remain inside the input').toBeLessThanOrEqual(bounds.innerBottom + 1);
+  expect(bounds.typedWidth, 'Typed content must fit without clipping').toBeLessThanOrEqual(bounds.available + 1);
+}
+
 async function captureDialog(page, testInfo, name) {
   await page.evaluate(() => document.fonts.ready);
   const filename = testInfo.outputPath(name + '.png');
@@ -84,6 +127,16 @@ for (const type of ['normal', 'donor', 'existing']) {
     await expect(phone).toHaveAttribute('placeholder', '휴대전화 · 예: 010-1234-5678');
     await placeholderFits(name);
     await placeholderFits(phone);
+    await expect(captionFor(name)).toBeHidden();
+    await expect(captionFor(phone)).toBeHidden();
+    await name.focus();
+    await captionFitsInside(name);
+    await phone.focus();
+    await captionFitsInside(phone);
+    await page.locator('.dialog [data-action="close"]').last().focus();
+    await expect(captionFor(name)).toBeHidden();
+    await expect(captionFor(phone)).toBeHidden();
+    if (type === 'donor') await captionFitsInside(form.locator('#payDay'));
     await captureDialog(page, testInfo, type + '-input-examples');
 
     const viewport = page.viewportSize();
@@ -97,11 +150,15 @@ for (const type of ['normal', 'donor', 'existing']) {
     await name.fill('화면검증');
     await phone.fill('1234');
     expect(await phone.evaluate(input => input.validity.patternMismatch)).toBe(true);
+    await captionFitsInside(phone);
     await phone.fill('01012345678');
     await form.locator('[data-legal="collection-' + type + '"]').click();
     await page.getByRole('button', { name: '신청서로 돌아가기', exact: true }).click();
     await expect(name).toHaveValue('화면검증');
     await expect(phone).toHaveValue('01012345678');
+    await captionFitsInside(name);
+    await captionFitsInside(phone);
+    await captureDialog(page, testInfo, type + '-filled-input-captions');
     await expect(name).toHaveAttribute('placeholder', '이름 · 예: 홍길동');
     await expect(phone).toHaveAttribute('placeholder', '휴대전화 · 예: 010-1234-5678');
   });
@@ -132,12 +189,18 @@ test('custom donation and point examples preserve their numeric limits', async (
   await expect(points).toHaveAttribute('placeholder', '포인트 · 예: 5,000P');
   await expect(points).toHaveAttribute('inputmode', 'numeric');
   await placeholderFits(points);
+  await expect(captionFor(points)).toBeHidden();
   const maximum = Number(await points.getAttribute('max'));
   await points.fill(String(maximum + 1));
   expect(await points.evaluate(input => input.validity.rangeOverflow)).toBe(true);
   await points.fill(String(Math.min(5000, maximum)));
   expect(await points.evaluate(input => input.checkValidity())).toBe(true);
+  await page.locator('.dialog [data-action="close"]').last().focus();
+  await captionFitsInside(points);
+  await captureDialog(page, testInfo, 'point-filled-input-caption');
   await points.clear();
+  await page.locator('.dialog [data-action="close"]').last().focus();
+  await expect(captionFor(points)).toBeHidden();
   await captureDialog(page, testInfo, 'point-donation-example');
 });
 

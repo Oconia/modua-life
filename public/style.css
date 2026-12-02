@@ -190,3 +190,14 @@ dl,dd{margin:0}.catalog-lead{margin-bottom:18px}.catalog-lead h2{font-size:30px;
 
 /* Preserve a transparent share control over the original donation photograph. */
 .hero-slide[data-slide="4"] .hero-share{color:#fff;background:transparent;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}
+
+/* Keep a field's meaning inside its border after typing, without an outer duplicate. */
+.field-inset{position:relative}
+.field-inset>input:not([type="hidden"]){height:54px;min-height:54px;line-height:24px}
+.field-inset>.field-caption{position:absolute;top:4px;left:13px;right:13px;max-width:calc(100% - 26px);font-size:14px;line-height:16px;font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;visibility:hidden;opacity:0}
+.field-inset>input:focus,.field-inset>input:not(:placeholder-shown){padding-top:22px;padding-bottom:6px}
+.field-inset>input:focus+.field-caption,.field-inset>input:not(:placeholder-shown)+.field-caption{visibility:visible;opacity:1}
+.field-inset>input:focus+.field-caption{color:var(--ink)}
+.field-inset>input:focus::placeholder{color:transparent}
+.field-inset>input:user-invalid{border-color:#a73816}
+.field-inset>input:user-invalid+.field-caption{color:#a73816}
