@@ -219,7 +219,9 @@ test('donor application preserves custom amount and payment selections', async (
   const form = page.locator('#applicationForm');
   await form.locator('[data-amount="custom"]').click();
   await form.locator('[name="customAmount"]').fill('35000');
-  await form.locator('[data-payment="bank"]').click();
+  await expect(form.locator('[data-payment="bank"]')).toBeDisabled();
+  await expect(form.locator('[data-payment="bank"]')).toContainText('준비 중');
+  await form.locator('[data-payment="card"]').click();
   await form.locator('[name="payDay"]').selectOption('25');
   await form.locator('[name="ageAgree"]').check();
   await form.locator('[name="privacyAgree"]').check();
@@ -229,13 +231,16 @@ test('donor application preserves custom amount and payment selections', async (
   await capture(page, testInfo, 'donation-consent');
   await returnFromConsent(page);
   await expect(form.locator('[name="customAmount"]')).toHaveValue('35000');
-  await expect(form.locator('[name="payment"]')).toHaveValue('bank');
+  await expect(form.locator('[name="payment"]')).toHaveValue('card');
   await expect(form.locator('[name="payDay"]')).toHaveValue('25');
   await expect(form.locator('[name="donationAgree"]')).not.toBeChecked();
+  // A stale or manipulated bank value must never reach the donor review.
+  await form.locator('[name="payment"]').evaluate(input => { input.value = 'bank'; });
   for (const name of ['donationAgree', 'transferAgree']) await form.locator('[name="' + name + '"]').check();
   await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();
   await expect(page.locator('.dialog .form-summary')).toContainText('35,000원');
-  await expect(page.locator('.dialog .form-summary')).toContainText('계좌 자동이체');
+  await expect(page.locator('.dialog .form-summary')).toContainText('신용·체크카드');
+  await expect(page.locator('.dialog .form-summary')).not.toContainText('계좌 자동이체');
   await expect(page.locator('.dialog .form-summary')).toContainText('25일');
   await noHorizontalOverflow(page);
   await capture(page, testInfo, 'donation-review');
