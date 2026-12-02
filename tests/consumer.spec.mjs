@@ -342,3 +342,34 @@ test('benefits direct entry opens the detail and a usable share fallback', async
   await noHorizontalOverflow(page);
   await capture(page, testInfo, 'benefits-share-fallback');
 });
+
+test('search preserves its query across detail back, forward and escaped input', async ({ page }, testInfo) => {
+  await page.goto('/');
+  const headerSearch=page.locator('.header-actions [data-action="search"]');
+  if(await headerSearch.isVisible())await headerSearch.click();
+  else {await page.getByRole('button',{name:'메뉴 열기',exact:true}).click();await page.locator('.dialog [data-action="search"]').click();}
+  const input=page.locator('#serviceSearch');
+  await input.fill('헬스케어');
+  await expect(page.locator('.search-result')).toHaveCount(1);
+  await page.locator('.search-result').click();
+  await page.getByRole('button',{name:'뒤로가기',exact:true}).click();
+  await expect(input).toHaveValue('헬스케어');
+  await expect(page.locator('.search-result')).toHaveCount(1);
+  await page.locator('.search-result').click();
+  await page.goBack();
+  await expect(input).toHaveValue('헬스케어');
+  await page.goForward();
+  await expect(page.locator('.dialog')).toContainText('헬스케어');
+  await page.goBack();
+  await expect(input).toHaveValue('헬스케어');
+  await noHorizontalOverflow(page);
+  await capture(page,testInfo,'search-restored');
+  const special='"><img src=x onerror=alert(1)>';
+  await input.fill(special);
+  await expect(page.locator('.search-result')).toHaveCount(0);
+  await page.goBack();
+  await page.goForward();
+  await expect(input).toHaveValue(special);
+  await expect(page.locator('#searchResults img')).toHaveCount(0);
+  await expect(page.locator('.empty-state')).toBeVisible();
+});
