@@ -68,7 +68,7 @@ for (const type of ['normal','existing']) {
     await fillReview(page, type);
     await historyHasNoContactData(page);
     await expect(page.locator('.dialog [data-action="save-request"]')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: '가입 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
+    await expect(page.locator('.dialog').getByRole('link', { name: '가입 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
     await expect(page.locator('.dialog')).not.toContainText('신청서를 저장했어요');
     expect(lifeMock.checkoutCalls).toHaveLength(0);
   });
@@ -87,7 +87,7 @@ test('unconfirmed points and application records never become zero balances or i
   await expect(page.getByRole('link', { name: '포인트 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
   await page.getByRole('button', { name: '뒤로가기', exact: true }).click();
   await page.locator('.dialog [data-action="requests"]').click();
-  await expect(page.getByRole('link', { name: '가입 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
+  await expect(page.locator('.dialog').getByRole('link', { name: '가입 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
   await expect(page.locator('.dialog')).not.toContainText('신청서 저장');
   expect(lifeMock.checkoutCalls).toHaveLength(0);
 });
