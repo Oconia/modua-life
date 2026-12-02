@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "preparedAtUtc": "2026-12-02T10:18:54.286Z",
+  "scope": "QA branch only; root owns push and one dispatch of the new SHA",
+  "branch": "codex/live-ui-verification",
+  "baselineQaCommit": "575d100",
+  "expectedProductionFrontendCommit": "34d8e90e2f0fb7a646bc3ec2a55b6df8e5ad7944",
+  "expectedAssets": {
+    "app": 19,
+    "lifeApi": 17
+  },
+  "expectedAnonymousSession": {
+    "authorized": false,
+    "memberPublicId": null,
+    "billingSchedule": "GEF_DEFAULT"
+  },
+  "viewports": [
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "name": "foldable-768",
+      "width": 768,
+      "height": 1024,
+      "touch": true
+    },
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 1000,
+      "touch": false
+    }
+  ],
+  "preservedFlows": [
+    "public home",
+    "search query/results survive dialog and browser back",
+    "detail expanded content survives share/back",
+    "four-page guide paging and zoom",
+    "donation stops before actual SNS sign-in",
+    "trusted Chromium touch/mouse wrap across 8 slides",
+    "real elapsed autoplay observes 9 transitions through wrap; no mocked clock",
+    "product keyboard tabs and Escape; menu return"
+  ],
+  "addedFlows": [
+    "latest app19/lifeApi17 and real hero story anchors",
+    "anonymous memberPublicId null contract",
+    "HTML GET/no-JS metadata and readable public content for home/normal/membership/health",
+    "public utility guide noindex",
+    "robots/sitemap public route boundaries"
+  ],
+  "scheduledPlaywrightTests": 30,
+  "expectedAutoplayViewportSkips": 2,
+  "expectedRunnablePlaywrightTests": 28,
+  "networkPolicy": {
+    "allowedOrigins": [
+      "https://life.modua.co.kr",
+      "https://media.modua.co.kr"
+    ],
+    "allowedMethods": [
+      "GET",
+      "HEAD",
+      "OPTIONS"
+    ],
+    "freshAnonymousContextPerTest": true,
+    "serviceWorkers": "blocked",
+    "webSockets": "closed without connectToServer",
+    "proxy": {
+      "binding": "ephemeral 127.0.0.1 only",
+      "upstreamAuthorities": [
+        "life.modua.co.kr:443",
+        "media.modua.co.kr:443"
+      ],
+      "tls": "end-to-end unchanged; no interception or ignored certificate errors",
+      "purpose": "Blocks redirect egress that Playwright route does not re-intercept",
+      "recordedData": "counts only; opaque TLS bytes are streamed and not stored"
+    },
+    "rawBodiesHeadersCookiesSaved": false,
+    "apiResponsesMocked": false,
+    "userBrowserUsed": false,
+    "proxyDenialClassification": "The attempted egress is blocked and fails QA; proxy denials are separate from actual production HTTP resource failures."
+  },
+  "localVerification": {
+    "javascriptSyntax": {
+      "passed": true,
+      "files": 4
+    },
+    "loopbackPolicyUnitTests": 2,
+    "loopbackPolicyPassed": true,
+    "externalDialInUnitTests": false,
+    "playwrightBrowserExecution": false,
+    "playwrightCollection": false,
+    "reason": "Local Playwright dependency is absent; no local browser run or installation was attempted. Root owns the workflow run."
+  },
+  "workflow": {
+    "path": ".github/workflows/pages.yml",
+    "trigger": "workflow_dispatch only",
+    "permissions": {
+      "contents": "read"
+    },
+    "pagesWrite": false,
+    "idTokenWrite": false,
+    "pagesDeploy": false,
+    "keyboardOnlyFilter": false,
+    "concurrencyCancelInProgress": false
+  },
+  "resume": {
+    "doNotRerunOldCompletedSha": true,
+    "next": "Root inspects remote QA branch and existing runs for the new committed SHA before push/dispatch. Use the existing live-ui-qa helper and do not start a duplicate run when the same SHA already has a run."
+  },
+  "unverified": [
+    "Actual production frontend/backend availability and cross-origin session at run time",
+    "Physical device touch; Chromium touch emulation is identified in artifact",
+    "Actual SNS authentication and card approval; never exercised by this suite",
+    "Search indexing and AI citations",
+    "Google Drive server synchronization"
+  ],
+  "expectedBackendContract": {
+    "sourceCommit": "03ac5e21c68917d76265708db07d84e9adf75b10",
+    "anonymousMemberPublicId": null,
+    "productionDeploymentMustBeConfirmedByRoot": true
+  }
+}
