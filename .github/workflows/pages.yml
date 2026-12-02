@@ -1,61 +1,31 @@
-name: Deploy Modua Life
-
+name: Read-only production UI verification
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: modua-life-pages
+  group: modua-life-production-readonly-qa
   cancel-in-progress: false
-
 jobs:
-  verify:
+  verify-production:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
           cache: npm
-      - name: Install pinned test dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Validate consumer pages and shared links
-        run: node scripts/validate-site.mjs
-      - name: Install Chromium on the isolated runner
-        run: npx --no-install playwright install --with-deps chromium
-      - name: Verify consumer flows and capture each viewport
-        run: npm run test:consumer
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify actual public pages with writes blocked
+        run: npx --no-install playwright test --config checks/live/playwright.config.mjs
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: ${{ !cancelled() }}
         with:
-          name: consumer-screens-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            test-results/
-            playwright-report/
+          name: production-readonly-${{ github.run_id }}
+          path: test-results-live/
           retention-days: 7
-          if-no-files-found: warn
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
-        if: github.event_name != 'pull_request'
-        with:
-          path: public
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+          if-no-files-found: error
