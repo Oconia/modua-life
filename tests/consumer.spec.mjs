@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { createLifeMock, mockAttemptId } from './life-api-mock.mjs';
 
 const localOrigin = 'http://127.0.0.1:4173';
 const publicOrigin = 'https://life.modua.co.kr';
@@ -6,6 +7,7 @@ const publicOrigin = 'https://life.modua.co.kr';
 // Only the checked-out static site is reachable. Clipboard is kept in test memory.
 const test = base.extend({
   localSiteAudit: [async ({ context, page }, use) => {
+    const mock = createLifeMock();
     const externalRequests = [];
     const pageErrors = [];
     const failedResources = [];
@@ -13,7 +15,8 @@ const test = base.extend({
     page.on('response', response => {
       if (response.status() >= 400) failedResources.push(response.status() + ' ' + response.url());
     });
-    await context.route('**/*', route => {
+    await context.route('**/*', async route => {
+      if (await mock.handle(route)) return;
       if (new URL(route.request().url()).origin === localOrigin) return route.continue();
       externalRequests.push(route.request().url());
       return route.abort('blockedbyclient');
@@ -60,7 +63,14 @@ async function openApplication(page, type) {
     : page.locator('#ways [data-action="apply"][data-type="' + type + '"]');
   await entry.click();
   await page.locator('.dialog [data-action="social"][data-provider="kakao"]').click();
-  if (type === 'existing') await page.locator('.dialog [data-action="existing-apply"]').click();
+  if (type === 'existing') {
+    await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeVisible();
+    await page.goto('/?donation=' + mockAttemptId);
+    await expect(page.locator('.success-title')).toContainText('첫 후원금');
+    await page.locator('.dialog [data-action="home"]').click();
+    await page.getByRole('button', { name: '이미 후원하고 있어요', exact: true }).click();
+    await page.locator('.dialog [data-action="existing-apply"]').click();
+  }
   await expect(page.locator('#applicationForm')).toBeVisible();
 }
 
@@ -222,7 +232,8 @@ test('donor application preserves custom amount and payment selections', async (
   await expect(form.locator('[data-payment="bank"]')).toBeDisabled();
   await expect(form.locator('[data-payment="bank"]')).toContainText('준비 중');
   await form.locator('[data-payment="card"]').click();
-  await form.locator('[name="payDay"]').selectOption('25');
+  await expect(form.locator('#payDay')).toHaveJSProperty('readOnly', true);
+  await expect(form.locator('#payDay')).toHaveValue('GEF 기본 청구일');
   await form.locator('[name="ageAgree"]').check();
   await form.locator('[name="privacyAgree"]').check();
   await form.locator('[data-legal="donation"]').click();
@@ -232,7 +243,7 @@ test('donor application preserves custom amount and payment selections', async (
   await returnFromConsent(page);
   await expect(form.locator('[name="customAmount"]')).toHaveValue('35000');
   await expect(form.locator('[name="payment"]')).toHaveValue('card');
-  await expect(form.locator('[name="payDay"]')).toHaveValue('25');
+  await expect(form.locator('[name="payDay"]')).toHaveValue('GEF_DEFAULT');
   await expect(form.locator('[name="donationAgree"]')).not.toBeChecked();
   // A stale or manipulated bank value must never reach the donor review.
   await form.locator('[name="payment"]').evaluate(input => { input.value = 'bank'; });
@@ -241,11 +252,12 @@ test('donor application preserves custom amount and payment selections', async (
   await expect(page.locator('.dialog .form-summary')).toContainText('35,000원');
   await expect(page.locator('.dialog .form-summary')).toContainText('신용·체크카드');
   await expect(page.locator('.dialog .form-summary')).not.toContainText('계좌 자동이체');
-  await expect(page.locator('.dialog .form-summary')).toContainText('25일');
+  await expect(page.locator('.dialog .form-summary')).toContainText('GEF 기본 청구일');
   await noHorizontalOverflow(page);
   await capture(page, testInfo, 'donation-review');
   await page.locator('.dialog [data-action="save-request"]').click();
-  await expect(page.locator('.dialog')).toContainText('결제 전');
+  await expect(page.locator('.success-title')).toContainText('결제 결과 확인 중');
+  await page.locator('.dialog [data-action="account"]').click();
   await page.locator('.dialog [data-action="eligibility"]').click();
   await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeDisabled();
 });

@@ -1,14 +1,17 @@
 import { test as base, expect } from '@playwright/test';
+import { createLifeMock, mockAttemptId } from './life-api-mock.mjs';
 
 const localOrigin = 'http://127.0.0.1:4173';
 
 // These checks exercise local forms only; they never submit an application or payment.
 const test = base.extend({
   isolatedForms: [async ({ context, page }, use) => {
+    const mock = createLifeMock();
     const externalRequests = [];
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
-    await context.route('**/*', route => {
+    await context.route('**/*', async route => {
+      if (await mock.handle(route)) return;
       if (new URL(route.request().url()).origin === localOrigin) return route.continue();
       externalRequests.push(route.request().url());
       return route.abort('blockedbyclient');
@@ -29,7 +32,14 @@ async function openApplication(page, type) {
     : page.locator('#ways [data-action="apply"][data-type="' + type + '"]');
   await entry.click();
   await page.locator('.dialog [data-action="social"][data-provider="kakao"]').click();
-  if (type === 'existing') await page.locator('.dialog [data-action="existing-apply"]').click();
+  if (type === 'existing') {
+    await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeVisible();
+    await page.goto('/?donation=' + mockAttemptId);
+    await expect(page.locator('.success-title')).toContainText('첫 후원금');
+    await page.locator('.dialog [data-action="home"]').click();
+    await page.getByRole('button', { name: '이미 후원하고 있어요', exact: true }).click();
+    await page.locator('.dialog [data-action="existing-apply"]').click();
+  }
   await expect(page.locator('#applicationForm')).toBeVisible();
 }
 
@@ -152,4 +162,16 @@ test('search example fits the viewport and the share link stays a real readonly 
   const sharedUrl = page.getByRole('textbox', { name: '공유 링크', exact: true });
   await expect(sharedUrl).toHaveJSProperty('readOnly', true);
   await expect(sharedUrl).toHaveValue('https://life.modua.co.kr/stories/normal/');
+});
+
+test('mobile menu search returns to the menu without adding a fragment', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.header [data-action="menu"]').click();
+  await page.locator('.dialog [data-action="search"]').click();
+  await expect(page.getByRole('searchbox', { name: '서비스 검색', exact: true })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(page.locator('.dialog .mobile-menu-links')).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
 });
