@@ -21,3 +21,13 @@ a{color:#111;text-decoration:underline;overflow-wrap:anywhere}a[href^="https://"
 .footer-top{padding-bottom:4mm!important}.footer-bottom{padding:4mm 0!important}.footer-organization{break-inside:avoid}.footer-organizations{gap:4mm!important}.footer-contracts{padding-top:3mm!important}.footer-links{margin:2mm 0!important}
 
 .service-map{break-inside:avoid!important}.normal-map{margin:5mm 0!important;padding:5mm!important}.normal-origin{padding:3mm!important}.normal-branches{margin-top:5mm!important}.normal-benefit{padding:3mm!important}
+/* Keep policy text readable and its final date with the preceding content. */
+@media print {
+  .policy-document {font-size:11pt!important;line-height:1.6!important}
+  .policy-document .policy-section {padding-bottom:16px!important;margin-bottom:16px!important}
+  .policy-document .policy-section h3 {font-size:13pt!important}
+  .policy-document .policy-rows {font-size:inherit!important;margin:12px 0!important}
+  .policy-document .policy-rows>div {padding:8px 0!important;break-inside:avoid}
+  .policy-document .policy-section:last-of-type {padding-bottom:0!important;margin-bottom:0!important;border-bottom:0!important}
+  .policy-document .policy-date {padding-top:10px!important;break-before:avoid}
+}

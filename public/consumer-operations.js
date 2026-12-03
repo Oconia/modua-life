@@ -2,14 +2,14 @@
  'use strict';
  const referenceKey='modua.life.application';
  const labels={received:'접수',reviewing:'확인 중',needs_information:'추가 정보 확인',awaiting_partner:'제휴사 확인 중',contacted:'상담 중',closed:'처리 종결',withdrawn:'철회',cancelled:'취소',RECEIVED:'접수',IN_REVIEW:'확인 중',CONTACTED:'상담 중',CLOSED:'처리 종결',WITHDRAWN:'철회',CANCELLED:'취소'};
- window.createModuaConsumerOperations=({state,esc,icon,refreshAuth,samePrivateContext,openLayer,toast,consentDocuments,policyVersion,selectedTypeLabel})=>{
+ window.createModuaConsumerOperations=({state,esc,icon,refreshAuth,samePrivateContext,openLayer,toast,consentDocuments,policyVersion,selectedTypeLabel,canSubmitConsent,requireConsentReview})=>{
   let busy=false,pending=null;
   const api=()=>window.ModuaLifeOperationsAPI;
   const current=()=>({member:state.memberPublicId,epoch:state.privateEpoch});
   const isCurrent=context=>samePrivateContext(context.member,context.epoch);
   const date=value=>{const parsed=typeof value==='number'?value:Date.parse(value);return Number.isFinite(parsed)?new Date(parsed).toLocaleDateString('ko-KR'):'접수일 확인';};
-  function remember(nonce){try{sessionStorage.setItem(referenceKey,JSON.stringify({memberPublicId:state.memberPublicId,nonce}));}catch{}}
-  function reference(){try{const item=JSON.parse(sessionStorage.getItem(referenceKey)||'null');return item?.memberPublicId===state.memberPublicId&&/^[a-f0-9-]{36}$/i.test(item.nonce||'')?item.nonce:null;}catch{return null;}}
+  function remember(nonce,version,revision){try{sessionStorage.setItem(referenceKey,JSON.stringify({memberPublicId:state.memberPublicId,nonce,consentVersion:version,consentRevision:revision}));}catch{}}
+  function reference(){try{const item=JSON.parse(sessionStorage.getItem(referenceKey)||'null');return item?.memberPublicId===state.memberPublicId&&/^[a-f0-9-]{36}$/i.test(item.nonce||'')?{nonce:item.nonce,version:['2026-12-01.2','2026-12-03.1'].includes(item.consentVersion)?item.consentVersion:'2026-12-01.2',revision:Number.isSafeInteger(item.consentRevision)?item.consentRevision:0}:null;}catch{return null;}}
   function forget(){try{sessionStorage.removeItem(referenceKey);}catch{}}
   function clear(preserveMember=null){pending=null;try{const saved=JSON.parse(sessionStorage.getItem(referenceKey)||'null');if(!preserveMember||saved?.memberPublicId!==preserveMember)forget();}catch{forget();}}
   const summary=item=>`<div class="summary-row"><span>신청 종류</span><strong>${esc(selectedTypeLabel(item.type))}</strong></div><div class="summary-row"><span>처리 상태</span><strong>${esc(labels[item.status]||'확인 중')}</strong></div><div class="summary-row"><span>접수일</span><span>${esc(date(item.createdAt))}</span></div>`;
@@ -24,18 +24,22 @@
   async function detail(id){const context=current();try{if(!await authorized(context))return;openLayer({kind:'requestDetail'});const entry=state.stack.at(-1);const result=await api().application(id);if(isCurrent(context)&&state.stack.at(-1)===entry)openLayer({kind:'requestDetail',item:result.item},true);}catch(error){if(isCurrent(context))openLayer({kind:'requestDetail',error:error.message||'신청을 확인하지 못했습니다.'},state.stack.at(-1)?.kind==='requestDetail');}}
   async function wallet(){const context=current();try{if(!await authorized(context))return;openLayer({kind:'wallet',loading:true});const entry=state.stack.at(-1);const result=await api().wallet();if(isCurrent(context)&&state.stack.at(-1)===entry)openLayer({kind:'wallet',wallet:result},true);}catch(error){if(isCurrent(context))openLayer({kind:'wallet',error:error.message||'포인트를 확인하지 못했습니다.'},state.stack.at(-1)?.kind==='wallet');}}
   async function submit(type,data,button){
-   if(busy)return;busy=true;button.disabled=true;const context=current();
+   if(busy)return;busy=true;button.disabled=true;const context=current();let submitted=false,replaying=false;
    try{
     if(!await authorized(context))return;
-    const key=JSON.stringify([type,data.name,data.phone,Number(data.units||1),policyVersion]);
-    const priorNonce=reference();
-    if(priorNonce&&api().applicationByNonce){try{const found=await api().applicationByNonce(priorNonce);if(!isCurrent(context))return;forget();pending=null;state.drafts[type]={};openLayer({kind:'applicationResult',item:found.item},true);toast('이전에 접수된 신청을 확인했습니다.');return;}catch(error){if(error.status!==404)throw error;}}
-    if(!pending||pending.key!==key)pending={key,body:{nonce:priorNonce||crypto.randomUUID(),expectedMemberPublicId:context.member,type,name:data.name,phone:data.phone,...(type==='normal'?{units:Number(data.units||1)}:{}),consent:{version:policyVersion,documents:consentDocuments(type).map(([,document])=>document),acceptedAt:new Date().toISOString()}}};
-    remember(pending.body.nonce);
-    const result=await api().createApplication(pending.body);
+    const key=JSON.stringify([type,data.name,data.phone,Number(data.units||1),policyVersion,data.consentRevision]);
+    const prior=reference(),priorNonce=prior?.nonce||(pending?.body.expectedMemberPublicId===context.member?pending.body.nonce:null);
+    if(priorNonce){if(!api().applicationByNonce)throw Error('이전 신청의 접수 결과를 확인하지 못했습니다. 잠시 후 다시 확인해 주세요.');try{const found=await api().applicationByNonce(priorNonce);if(!isCurrent(context))return;forget();pending=null;state.drafts[type]={};openLayer({kind:'applicationResult',item:found.item},true);toast('이전에 접수된 신청을 확인했습니다.');return;}catch(error){if(error.status!==404)throw error;}}
+    if(!isCurrent(context))return;
+    if(!canSubmitConsent(type,data)){requireConsentReview(type,data);return;}
+    // A lookup404 can race the original POST. Only its unchanged in-memory body is safe to retry.
+    if(priorNonce&&(!pending||pending.body.expectedMemberPublicId!==context.member||pending.key!==key||pending.body.nonce!==priorNonce)){toast('이전 신청의 접수 결과를 확인하고 있습니다. 잠시 후 같은 신청에서 다시 확인해 주세요.');return;}
+    if(!pending||pending.body.expectedMemberPublicId!==context.member)pending={key,body:{nonce:crypto.randomUUID(),expectedMemberPublicId:context.member,type,name:data.name,phone:data.phone,...(type==='normal'?{units:Number(data.units||1)}:{}),consent:{version:policyVersion,documents:consentDocuments(type).map(([,document])=>document),acceptedAt:new Date().toISOString()}}};
+    remember(pending.body.nonce,policyVersion,data.consentRevision);
+    submitted=true;replaying=Boolean(priorNonce);const result=await api().createApplication(pending.body);
     if(!isCurrent(context))return;
     forget();pending=null;state.drafts[type]={};openLayer({kind:'applicationResult',item:result.item},true);
-   }catch(error){if(isCurrent(context))toast(error.message||'접수 결과를 확인하지 못했습니다. 같은 신청에서 다시 확인해 주세요.');}
+   }catch(error){if(isCurrent(context)){if(submitted&&!replaying&&api().isUnsubmittedApplicationError?.(error)){pending=null;forget();toast(error.message||(error.code==='INVALID_APPLICATION'?'신청자 이름과 연락처, 구좌를 확인해 주세요.':'신청 내용을 확인한 뒤 다시 시도해 주세요.'));}else if(submitted&&error.status===409&&error.code==='CONSENT_POLICY_UPDATED'){if(replaying)toast('이전 신청의 접수 결과를 확인하고 있습니다. 잠시 후 같은 신청에서 다시 확인해 주세요.');else{pending=null;forget();requireConsentReview(type,data,error);}}else toast(error.message||'접수 결과를 확인하지 못했습니다. 같은 신청에서 다시 확인해 주세요.');}}
    finally{busy=false;if(button.isConnected)button.disabled=false;}
   }
   return Object.freeze({views,requests,detail,wallet,submit,clear});

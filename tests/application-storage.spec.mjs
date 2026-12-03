@@ -1,5 +1,5 @@
 import {test as base,expect} from '@playwright/test';
-import {createLifeMock,localOrigin,otherMockMemberId} from './life-api-mock.mjs';
+import {createLifeMock,localOrigin,mockMemberId,otherMockMemberId} from './life-api-mock.mjs';
 const test=base.extend({lifeMock:[async({context,page},use)=>{const mock=createLifeMock();const external=[],errors=[];page.on('pageerror',error=>errors.push(error.message));await context.route('**/*',async route=>{if(await mock.handle(route))return;if(new URL(route.request().url()).origin===localOrigin)return route.continue();external.push(new URL(route.request().url()).origin);return route.abort('blockedbyclient');});await use(mock);expect(external).toEqual([]);expect(errors).toEqual([]);},{auto:true}]});
 const name='합성접수확인',phone='01000000000';
 async function review(page,mock){mock.authorized=true;await page.goto('/');await page.locator('#ways [data-type="normal"][data-action="apply"]').click();const form=page.locator('#applicationForm');await form.locator('[name="name"]').fill(name);await form.locator('[name="phone"]').fill(phone);for(const field of ['ageAgree','privacyAgree','transferAgree'])await form.locator('[name="'+field+'"]').check();await form.getByRole('button',{name:'신청 내용 확인',exact:true}).click();await expect(page.locator('.dialog [data-action="submit-application"]')).toBeVisible();}
@@ -28,6 +28,20 @@ test('only the currently server-authorized member sees the administration entry'
  lifeMock.authorized=true;await page.goto('/');await page.locator('.header [data-action="account"]').click();await expect(page.locator('.admin-entry')).toHaveCount(0);await page.getByRole('button',{name:'모두아 홈',exact:true}).click();lifeMock.adminAllowed=true;await page.locator('.header [data-action="account"]').click();await expect(page.locator('.admin-entry')).toHaveAttribute('href','/admin/');await page.getByRole('button',{name:'모두아 홈',exact:true}).click();lifeMock.adminAllowed=false;await page.locator('.header [data-action="account"]').click();await expect(page.locator('.admin-entry')).toHaveCount(0);
 });
 
-test('an existing donor can request eligibility review without claiming confirmed membership or charging again',async({page,lifeMock})=>{
- lifeMock.authorized=true;await page.goto('/');await page.getByRole('button',{name:'이미 후원하고 있어요',exact:true}).click();await expect(page.locator('.dialog')).toContainText('후원 내역 확인 전');await page.locator('[data-action="existing-apply"]').click();const form=page.locator('#applicationForm');await form.locator('[name="name"]').fill(name);await form.locator('[name="phone"]').fill(phone);for(const field of ['ageAgree','privacyAgree','endAgree','transferAgree'])await form.locator('[name="'+field+'"]').check();await form.getByRole('button',{name:'신청 내용 확인',exact:true}).click();await page.locator('[data-action="submit-application"]').click();await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');await expect(page.locator('.dialog')).toContainText('가입 계약과 멤버십 개시는 별도로 확정');expect(lifeMock.applicationCalls[0].type).toBe('existing');expect(lifeMock.checkoutCalls).toHaveLength(0);
+test('existing membership records remain readable without a new application or donation',async({page,lifeMock})=>{
+ lifeMock.authorized=true;
+ const id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ lifeMock.applicationRecords.set(id,{id,owner:mockMemberId,type:'existing',status:'received',version:1,createdAt:Date.now(),contact:{name,phone},units:1});
+ await page.goto('/?entry=existing');
+ await expect(page.locator('.dialog')).toContainText('현재 기획 중');
+ await expect(page.locator('#applicationForm')).toHaveCount(0);
+ await page.getByRole('button',{name:'기존 신청 내역',exact:true}).click();
+ await expect(page.locator('.request-card')).toHaveCount(1);
+ await page.locator('.request-card').click();
+ await expect(page.locator('.dialog')).toContainText(name);
+ await expect(page.locator('.dialog')).toContainText('기존 후원자 신청');
+ await expect(page.locator('.dialog')).toContainText('접수 상태는 가입 계약이나 멤버십 개시 확정과 다릅니다.');
+ await noContactHistory(page);
+ expect(lifeMock.applicationCalls).toHaveLength(0);
+ expect(lifeMock.checkoutCalls).toHaveLength(0);
 });

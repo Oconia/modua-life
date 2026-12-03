@@ -31,6 +31,8 @@ async function donorReview(page) {
   await page.locator('.dialog [data-action="social"][data-provider="kakao"]').click();
   const form = page.locator('#applicationForm');
   await expect(form).toBeVisible();
+  await expect(form.locator('[name="endAgree"]')).toHaveCount(0);
+  await expect(form).not.toContainText(/단체계약|상조 비용|멤버십을 제공합니다/);
   await form.getByRole('textbox', { name: '이름', exact: true }).fill('화면검증');
   await form.getByRole('textbox', { name: '휴대전화', exact: true }).fill('01000000000');
   await expect(form.locator('#payDay')).toHaveJSProperty('readOnly', true);
@@ -39,7 +41,7 @@ async function donorReview(page) {
   await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();
 }
 
-test('card checkout sends consent once and verifies the first payment before membership', async ({ page, lifeMock }, testInfo) => {
+test('independent card donation sends consent once and never creates a funeral or membership application', async ({ page, lifeMock }, testInfo) => {
   lifeMock.checkoutDelayMs = 250;
   await donorReview(page);
   await page.locator('.dialog [data-action="save-request"]').click({ clickCount: 2 });
@@ -49,15 +51,16 @@ test('card checkout sends consent once and verifies the first payment before mem
   const sent = lifeMock.checkoutCalls[0];
   expect(sent).toMatchObject({ payment: 'card', payDay: 'GEF_DEFAULT', amount: 30000, name: '화면검증', phone: '01000000000' });
   expect(sent.consent.documents).toEqual(['eligibility-donor','collection-donor','donation','transfer-donor']);
-  expect(sent.consent.version).toBeTruthy();
+  expect(sent.consent.version).toBe('2026-12-03.1');
+  expect(sent.consent.version).toBe(await page.evaluate(()=>ModuaLegal.version));
   expect(Number.isNaN(Date.parse(sent.consent.acceptedAt))).toBe(false);
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('modua.life.attempt')).attemptId)).toBe(mockAttemptId);
   await page.locator('.dialog [data-action="account"]').click();
   await expect(page.locator('.dialog')).not.toContainText('신청 가능');
   await page.locator('.dialog [data-action="eligibility"]').click();
-  await expect(page.locator('[data-action="existing-apply"]')).toBeEnabled();
-  await expect(page.locator('[data-action="existing-apply"]')).toHaveText('후원 내역 확인 요청');
-  await expect(page.locator('.dialog')).toContainText('후원 내역 확인 전');
+  await expect(page.locator('[data-action="existing-apply"]')).toHaveCount(0);
+  await expect(page.locator('.dialog')).toContainText('현재 기획 중');
+  expect(lifeMock.applicationCalls).toHaveLength(0);
   expect(lifeMock.checkoutCalls).toHaveLength(1);
   await page.locator('.dialog [data-action="home"]').click();
   await page.goto('/?donation=' + mockAttemptId);
@@ -65,10 +68,13 @@ test('card checkout sends consent once and verifies the first payment before mem
   await page.locator('[data-action="check-donation"]').click();
   await expect(page.locator('.success-title')).toContainText('첫 후원금 결제를 확인');
   await captureDonation(page, testInfo, 'donation-paid');
-  await page.locator('.dialog [data-action="eligibility"]').click();
-  await expect(page.locator('[data-action="existing-apply"]')).toBeEnabled();
+  await expect(page.locator('.dialog [data-action="eligibility"]')).toHaveCount(0);
+  await page.locator('.dialog [data-action="donation-manage"]').click();
+  await expect(page.locator('.dialog')).toContainText('첫 후원금 결제 확인');
+  await expect(page.locator('.dialog')).not.toContainText(/단체계약|상조 비용|혜택 종료/);
   expect(lifeMock.checkoutCalls).toHaveLength(1);
-  await captureDonation(page, testInfo, 'donation-paid-membership');
+  expect(lifeMock.applicationCalls).toHaveLength(0);
+  await captureDonation(page, testInfo, 'donation-paid-management');
 });
 
 test('a forged paid return query cannot create a paid state', async ({ page, lifeMock }, testInfo) => {

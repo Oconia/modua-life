@@ -2,7 +2,7 @@
 window.ModuaPublicPages=Object.freeze({
   "/": {
     "title": "모두아 상조 | 나의 준비가 누군가의 힘으로",
-    "description": "SONO 450 상조와 후원 포인트, 모두의기부 정기후원자 멤버십. 나를 위한 준비가 함께하는 일상으로 이어집니다.",
+    "description": "SONO 450 가입 상담과 재단 정기후원. 상조 가입 여부와 관계없이 나를 위한 준비와 꾸준한 나눔에 참여하세요.",
     "image": "https://life.modua.co.kr/assets/og-normal.jpg",
     "label": "모두아 상조"
   },
@@ -48,16 +48,16 @@ window.ModuaPublicPages=Object.freeze({
   },
   "/stories/foundation-care/": {
     "story": "foundation-care",
-    "title": "나누는 당신 곁에, 재단의 돌봄. | 모두의기부 정기후원",
-    "description": "후원자를 위한 상조 멤버십, 비용은 재단이 부담해요. 월 3만원 이상 정기후원자 상조 멤버십 · 후원 종료 시 상조 혜택 종료",
+    "title": "나누는 마음이, 더 멀리 닿도록. | 모두의기부 정기후원",
+    "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
     "image": "https://life.modua.co.kr/assets/og-foundation-care.jpg",
-    "label": "재단이 함께하는 돌봄",
+    "label": "재단과 함께하는 나눔",
     "asset": "/assets/hero-foundation-care.webp"
   },
   "/stories/good-keeps-going/": {
     "story": "good-keeps-going",
     "title": "좋은 일은, 계속될 때 더 크게. | 모두의기부 정기후원",
-    "description": "후원이 이어지는 동안, 돌봄도 함께합니다. 월 3만원 이상 정기후원자 상조 멤버십 · 후원 종료 시 상조 혜택 종료",
+    "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
     "image": "https://life.modua.co.kr/assets/og-good-keeps-going.jpg",
     "label": "계속되는 좋은 일",
     "asset": "/assets/hero-good-keeps-going.webp"
@@ -72,8 +72,8 @@ window.ModuaPublicPages=Object.freeze({
   },
   "/stories/membership/": {
     "story": "membership",
-    "title": "모두의기부 정기후원 | 재단이 함께 돌보는 상조 멤버십",
-    "description": "월 3만원 이상 정기후원자에게 재단이 상조 비용을 부담하는 멤버십을 제공합니다. 후원 종료 시 상조 혜택도 종료됩니다.",
+    "title": "모두의기부 정기후원 | 매월 이어지는 나눔",
+    "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
     "image": "https://life.modua.co.kr/assets/og-membership.jpg",
     "label": "모두의기부 정기후원",
     "asset": "/assets/story-earth.webp"
@@ -113,7 +113,7 @@ window.ModuaPublicPages=Object.freeze({
   "/stories/steady-giving/": {
     "story": "steady-giving",
     "title": "작은 마음도, 매월이면 달라요. | 모두의기부 정기후원",
-    "description": "모두의기부로 꾸준한 후원을 시작해요. 월 3만원 이상 정기후원자 상조 멤버십 · 후원 종료 시 상조 혜택 종료",
+    "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
     "image": "https://life.modua.co.kr/assets/og-steady-giving.jpg",
     "label": "꾸준히 이어가는 후원",
     "asset": "/assets/hero-steady-giving.webp"

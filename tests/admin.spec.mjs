@@ -26,9 +26,9 @@ async function mock(page,options={}) {
     if(path==='/api/life/admin/context'){state.contextCalls++;return state.denied?reply({error:{code:'ADMIN_REQUIRED'}},403):reply({configured:true,authorized:true,member:{id:state.actorId||ids.actor,displayName:'검증 관리자'},administrator:{id:state.administratorId||ids.administrator,roleId:'super_admin',roleName:'검증 총괄',isSuperAdmin:true,scope:state.scope||'all',version:state.administratorVersion||1},capabilities:state.capabilities||permissions,policyVersion:1,csrf:'synthetic_csrf_only'});}
     if(path==='/api/life/admin/dashboard')return reply({counts:{received:18,reviewing:2,needs_information:1,awaiting_partner:1,totalMembers:1},recentApplications:applications.slice(0,3),central:{enabled:false,reason:'CENTRAL_CONTRACT_NOT_CONNECTED'},points:{enabled:false,reason:'AUTHORITATIVE_SOURCE_NOT_CONNECTED',balance:null}});
     if(path==='/api/life/admin/applications'){state.query={q:url.searchParams.get('q'),status:url.searchParams.get('status')};state.memberFilter=url.searchParams.get('memberId');return reply({items:applications,nextCursor:null});}
-    if(path.endsWith('/transition')){const transition=request.postDataJSON();state.transition=transition;state.transitionCount=(state.transitionCount||0)+1;if(state.holdTransition)await new Promise(resolve=>{state.releaseTransition=()=>{state.holdTransition=false;resolve();};});if(state.uncertain)return reply({error:{code:'UPSTREAM_RESPONSE_UNKNOWN'}},503);if(state.transitionFailure)return reply({error:{code:'APPLICATION_VERSION_CONFLICT'}},state.transitionFailure);const id=path.split('/').at(-2),item={...(applications.find(item=>item.id===id)||applications[0]),...state.applicationChanges?.[id],status:transition.status,version:transition.expectedVersion+1};state.applicationChanges={...state.applicationChanges,[id]:item};return reply({item});}
+    if(path.endsWith('/transition')){const transition=request.postDataJSON();state.transition=transition;state.transitionCount=(state.transitionCount||0)+1;if(state.holdTransition)await new Promise(resolve=>{state.releaseTransition=()=>{state.holdTransition=false;resolve();};});if(state.uncertain)return reply({error:{code:'UPSTREAM_RESPONSE_UNKNOWN'}},503);if(state.transitionFailure)return reply({error:{code:state.transitionFailure===410?'CONTACT_PAYLOAD_REMOVED':'APPLICATION_VERSION_CONFLICT'}},state.transitionFailure);const id=path.split('/').at(-2),prior={...(applications.find(item=>item.id===id)||applications[0]),...state.applicationChanges?.[id]},item={...prior,status:transition.status,version:transition.expectedVersion+1},noteOnly=prior.status===transition.status&&Boolean(transition.note?.trim());state.applicationChanges={...state.applicationChanges,[id]:item};state.applicationEvents={...state.applicationEvents,[id]:[...(state.applicationEvents?.[id]||[]),{id:makeId(950+state.transitionCount),type:noteOnly?'note':'transition',fromStatus:noteOnly?null:prior.status,toStatus:noteOnly?null:item.status,noteAvailable:Boolean(transition.note),createdAt:timestamp}]};return reply(state.invalidTransitionResponse?{unexpected:true}:{item});}
     if(/^\/api\/life\/admin\/applications\/[a-f0-9-]{36}\/contact$/.test(path)){state.contactBody=request.postDataJSON();return reply({applicationId:path.split('/').at(-2),version:1,contact:{name:'검증 신청자 원문',phone:'010-0000-0000'},notes:[{eventId:makeId(900),note:'합성 업무 메모'}]});}
-    if(/^\/api\/life\/admin\/applications\/[a-f0-9-]{36}$/.test(path)){if(state.applicationError)return reply({error:{code:'APPLICATION_NOT_FOUND'}},state.applicationError);const id=path.split('/').at(-1);let item={...(applications.find(item=>item.id===id)||applications[0]),...state.applicationChanges?.[id]};if(state.contactState)item={...item,contact:null,contactState:state.contactState};return reply({item,events:[],membership:null});}
+    if(/^\/api\/life\/admin\/applications\/[a-f0-9-]{36}$/.test(path)){if(state.applicationError)return reply({error:{code:'APPLICATION_NOT_FOUND'}},state.applicationError);const id=path.split('/').at(-1);let item={...(applications.find(item=>item.id===id)||applications[0]),...state.applicationChanges?.[id]};if(state.contactState)item={...item,contact:null,contactState:state.contactState};return reply({item,events:state.applicationEvents?.[id]||[],membership:null});}
     if(path==='/api/life/admin/members')return reply({items:[{id:ids.member,displayName:state.maliciousName||'검증 회원',status:'active',createdAt:timestamp,phoneMasked:'010-****-0000'}],nextCursor:null});
     if(path==='/api/life/admin/members/'+ids.member&&request.method()==='PATCH'){state.memberChange=request.postDataJSON();state.memberStatus=state.memberChange.status;return reply({item:{id:ids.member,status:state.memberStatus,version:2}});}
     if(path==='/api/life/admin/members/'+ids.member)return reply({item:{id:ids.member,displayName:'검증 회원',status:state.memberStatus||'active',version:state.memberStatus?2:1,createdAt:timestamp},consents:[]});
@@ -45,7 +45,8 @@ async function mock(page,options={}) {
 }
 const nav=(page,kind)=>page.locator(`[data-nav="${kind}"]:visible`).first();
 async function expectNoOverflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
-async function returnToAdminTab(page,state){const calls=state.contextCalls;await page.evaluate(()=>{for(const value of ['hidden','visible']){Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>value});document.dispatchEvent(new Event('visibilitychange'));}});await expect.poll(()=>state.contextCalls).toBeGreaterThan(calls);await expect(page.getByText('현재 상태를 확인하고 있습니다.',{exact:true})).toHaveCount(0);}
+async function cycleAdminVisibility(page){await page.evaluate(()=>{for(const value of ['hidden','visible']){Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>value});document.dispatchEvent(new Event('visibilitychange'));}});}
+async function returnToAdminTab(page,state){const calls=state.contextCalls;await cycleAdminVisibility(page);await expect.poll(()=>state.contextCalls).toBeGreaterThan(calls);await expect(page.getByText('현재 상태를 확인하고 있습니다.',{exact:true})).toHaveCount(0);}
 async function openFirstApplication(page){await nav(page,'applications').click();await page.locator('[data-open="application"]').first().click();await expect(page.locator('#transition-form')).toBeVisible();}
 
 test('익명·일반회원은 사적 목록 없이 로그인·권한 화면만 표시한다',async({page})=>{
@@ -86,17 +87,16 @@ test('불명확한 저장 결과를 성공으로 표시하지 않고 같은 화�
   await returnToAdminTab(page,state);await expect(form.locator('[name="note"]')).toHaveValue('저장 여부를 확인할 합성 업무 메모');await expect(form.getByRole('alert')).toContainText('서버 응답을 확인하지 못했습니다.');await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await form.evaluate(element=>element.requestSubmit());expect(state.transitionCount).toBe(1);
 });
 
-test('상태를 유지한 메모 단독 저장은 요청하지 않고 입력을 보존한다',async({page})=>{
+test('상태를 유지한 메모 단독 저장은 현재 버전과 일회 요청값으로 한 번 저장한다',async({page},testInfo)=>{
   const state=await mock(page);await page.goto('/admin/');await nav(page,'applications').click();await page.locator('[data-open="application"]').first().click();
   const form=page.locator('#transition-form'),note=form.locator('[name="note"]'),notice=form.locator('[data-note-only-notice]');
-  await note.fill('재단 담당자의 GCA 확인에 관한 합성 메모');
-  await expect(notice).toContainText('메모만 따로 저장할 수 없습니다.');await expect(notice).toContainText('아직 저장되지 않았습니다.');
-  await expect(form.locator('button[type="submit"]')).toBeDisabled();await expect(page.locator('button[form="transition-form"]')).toBeDisabled();
-  await form.evaluate(element=>element.requestSubmit());
-  await expect(form.getByRole('alert')).toContainText('메모만 따로 저장할 수 없습니다.');expect(state.transitionCount||0).toBe(0);
-  await expect(note).toHaveValue('재단 담당자의 GCA 확인에 관한 합성 메모');
-  await form.getByLabel('처리 상태',{exact:true}).selectOption('reviewing');await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeEnabled();await expect(notice).toBeHidden();await expect(form.getByRole('alert')).toBeEmpty();
-  await form.getByLabel('처리 상태',{exact:true}).selectOption('received');await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await expect(note).toHaveValue('재단 담당자의 GCA 확인에 관한 합성 메모');expect(state.transitionCount||0).toBe(0);
+  await note.fill('  재단 담당자의 GCA 확인에 관한 합성 메모  ');
+  await expect(notice).toHaveText('처리 상태를 유지하고 업무 메모만 저장합니다.');await expect(form.locator('button[type="submit"]')).toBeEnabled();await expect(page.locator('button[form="transition-form"]')).toBeEnabled();
+  await expectNoOverflow(page);await page.screenshot({path:testInfo.outputPath('admin-note-only-ready.png'),fullPage:true});await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();
+  await expect(form.locator('[name="expectedVersion"]')).toHaveValue('2');await expect(note).toHaveValue('');await expect(form.getByLabel('처리 상태',{exact:true})).toHaveValue('received');
+  expect(state.transitionCount).toBe(1);expect(state.transition).toMatchObject({expectedVersion:1,status:'received',note:'재단 담당자의 GCA 확인에 관한 합성 메모',csrf:'synthetic_csrf_only'});expect(state.transition.nonce).toMatch(/^[a-f0-9-]{36}$/);
+  expect(state.applicationChanges[applications[0].id]).toMatchObject({status:'received',version:2,assignedAdminId:null,contactExpiresAt:applications[0].contactExpiresAt});expect(state.applicationEvents[applications[0].id]).toHaveLength(1);expect(state.applicationEvents[applications[0].id][0]).toMatchObject({type:'note',fromStatus:null,toStatus:null,noteAvailable:true});await expect(page.locator('.timeline')).toContainText('업무 메모 저장');await expect(page.locator('.timeline')).not.toContainText('→');
+  await returnToAdminTab(page,state);await expect(note).toHaveValue('');await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await form.evaluate(element=>element.requestSubmit());expect(state.transitionCount).toBe(1);
   expect(await page.evaluate(()=>({local:localStorage.length,session:sessionStorage.length}))).toEqual({local:0,session:0});await expectNoOverflow(page);
 });
 
@@ -106,6 +106,41 @@ test('실제 상태 변경에는 입력한 메모와 현재 버전 및 일회 �
   await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();
   await expect.poll(()=>state.transitionCount).toBe(1);expect(state.transition).toMatchObject({expectedVersion:1,status:'reviewing',note:'상담 DB 전달 전 내용 확인',csrf:'synthetic_csrf_only'});expect(state.transition.nonce).toMatch(/^[a-f0-9-]{36}$/);
   await expect(form.locator('[name="note"]')).toHaveValue('');await returnToAdminTab(page,state);await expect(form.locator('[name="note"]')).toHaveValue('');expect(state.transitionCount).toBe(1);
+});
+
+test('빈 메모와 공백만 있는 메모는 같은 상태로 전송하지 않는다',async({page})=>{
+  const state=await mock(page);await page.goto('/admin/');await openFirstApplication(page);const form=page.locator('#transition-form');
+  for(const note of ['', ' \n\t ']){await form.locator('[name="note"]').fill(note);await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await form.evaluate(element=>element.requestSubmit());expect(state.transitionCount||0).toBe(0);}
+});
+
+for(const status of ['reviewing','needs_information','awaiting_partner'])test(`${status} 접수의 메모 단독 저장은 상태와 담당 및 접근기한을 보존한다`,async({page})=>{
+  const state=await mock(page,{applicationChanges:{[applications[0].id]:{status,version:4,assignedAdminId:ids.administrator}}});await page.goto('/admin/');await openFirstApplication(page);const form=page.locator('#transition-form');
+  await form.locator('[name="note"]').fill('현재 처리 단계에서 추가한 합성 업무 메모');await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();await expect(form.locator('[name="expectedVersion"]')).toHaveValue('5');expect(state.transition).toMatchObject({expectedVersion:4,status,note:'현재 처리 단계에서 추가한 합성 업무 메모'});expect(state.applicationChanges[applications[0].id]).toMatchObject({status,assignedAdminId:ids.administrator,contactExpiresAt:applications[0].contactExpiresAt});expect(state.transitionCount).toBe(1);
+});
+
+test('버전 변경 뒤 복원된 메모는 명시적으로 편집한 다음 현재 상태와 최신 버전으로 저장한다',async({page})=>{
+  const state=await mock(page);await page.goto('/admin/');await openFirstApplication(page);const form=page.locator('#transition-form');await form.locator('[name="note"]').fill('이전 상태에서 작성한 합성 메모');
+  state.applicationChanges={[applications[0].id]:{status:'reviewing',version:2}};await returnToAdminTab(page,state);await expect(form.locator('[name="note"]')).toHaveValue('이전 상태에서 작성한 합성 메모');await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await form.evaluate(element=>element.requestSubmit());expect(state.transitionCount||0).toBe(0);
+  await form.locator('[name="note"]').fill('현재 검토 상태를 확인한 뒤 정리한 합성 메모');await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeEnabled();await returnToAdminTab(page,state);await expect(form.locator('[name="note"]')).toHaveValue('현재 검토 상태를 확인한 뒤 정리한 합성 메모');await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();await expect(form.locator('[name="expectedVersion"]')).toHaveValue('3');expect(state.transition).toMatchObject({expectedVersion:2,status:'reviewing',note:'현재 검토 상태를 확인한 뒤 정리한 합성 메모'});expect(state.transitionCount).toBe(1);
+});
+
+for(const [label,options]of [['503',{uncertain:true}],['408',{transitionFailure:408}],['잘못된 성공 응답',{invalidTransitionResponse:true}]])test(`메모 단독 저장의 ${label} 뒤에는 초안을 보존하고 재전송하지 않는다`,async({page})=>{
+  const state=await mock(page,options);await page.goto('/admin/');await openFirstApplication(page);const form=page.locator('#transition-form');await form.locator('[name="note"]').fill('저장 결과를 확인할 합성 메모');await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();await expect(form.getByRole('alert')).toContainText('서버 응답을 확인하지 못했습니다.');const request=JSON.stringify(state.transition);
+  await expect(form.locator('[name="note"]')).toHaveValue('저장 결과를 확인할 합성 메모');await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await form.evaluate(element=>element.requestSubmit());await returnToAdminTab(page,state);await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await expect(form.locator('[name="note"]')).toHaveValue('저장 결과를 확인할 합성 메모');await form.evaluate(element=>element.requestSubmit());expect(state.transitionCount).toBe(1);expect(JSON.stringify(state.transition)).toBe(request);expect(state.transition.status).toBe('received');
+});
+
+test('메모 단독 저장 중 중복 제출과 탭 복귀는 같은 요청을 다시 보내지 않는다',async({page})=>{
+  const state=await mock(page,{holdTransition:true});await page.goto('/admin/');await openFirstApplication(page);const form=page.locator('#transition-form');await form.locator('[name="note"]').fill('한 번만 기록할 합성 메모');await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();await expect.poll(()=>typeof state.releaseTransition).toBe('function');const nonce=state.transition.nonce;
+  const calls=state.contextCalls;try{await form.evaluate(element=>{element.requestSubmit();element.requestSubmit();});await cycleAdminVisibility(page);expect(state.contextCalls).toBe(calls);await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await expect(form.locator('[name="note"]')).toHaveValue('한 번만 기록할 합성 메모');await form.evaluate(element=>element.requestSubmit());expect(state.transitionCount).toBe(1);}finally{state.releaseTransition();}
+  await expect(form.locator('[name="expectedVersion"]')).toHaveValue('2');await expect.poll(()=>state.contextCalls).toBeGreaterThan(calls);await expect(form.locator('[name="note"]')).toHaveValue('');await expect(form.getByLabel('처리 상태',{exact:true})).toHaveValue('received');expect(state.transitionCount).toBe(1);expect(state.transition.nonce).toBe(nonce);expect(state.applicationEvents[applications[0].id]).toHaveLength(1);
+});
+
+for(const [label,change]of [['종결',{status:'closed',contactState:'closed'}],['철회',{status:'withdrawn',contactState:'closed'}],['만료',{contactState:'expired',contactExpiresAt:Date.UTC(2000,0,1)}],['원문 제거',{contactState:'destroyed'}],['배정 범위 밖',{assignedAdminId:makeId(88)}]])test(`${label} 접수는 메모 단독 저장을 허용하지 않는다`,async({page})=>{
+  const state=await mock(page,{...(label==='배정 범위 밖'?{scope:'assigned'}:{}),applicationChanges:{[applications[0].id]:change}});await page.goto('/admin/');await openFirstApplication(page);const form=page.locator('#transition-form');await expect(form.locator('[name="note"]')).toBeDisabled();await expect(page.getByRole('button',{name:'처리 내용 저장',exact:true})).toBeDisabled();await form.evaluate(element=>{element.elements.note.value='비허용 메모를 직접 제출한 합성 검사';element.requestSubmit();});expect(state.transitionCount||0).toBe(0);await expect(form.locator('[name="note"]')).toHaveValue('');await expect(form.locator('[name="note"]')).toBeDisabled();
+});
+
+test('메모 단독 저장이 권한 회수로 거절되면 초안을 지우고 관리자 화면을 닫는다',async({page})=>{
+  const state=await mock(page,{transitionFailure:403});await page.goto('/admin/');await openFirstApplication(page);await page.locator('#transition-form [name="note"]').fill('권한 회수 전의 합성 메모');await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();await expect(page.getByRole('heading',{name:'관리자 권한이 필요합니다.'})).toBeVisible();expect(state.transitionCount).toBe(1);state.transitionFailure=0;await page.getByRole('button',{name:'권한 다시 확인',exact:true}).click();await openFirstApplication(page);await expect(page.locator('#transition-form [name="note"]')).toHaveValue('');
 });
 
 test('탭 복귀는 새 권한과 같은 접수 버전을 확인한 뒤 메모와 선택 상태만 복원한다',async({page},testInfo)=>{

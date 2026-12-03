@@ -29,3 +29,13 @@ test('representative public pages have usable print output',async({page},info)=>
   await page.goto(url);await page.locator('img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode().catch(()=>{});})));const initialDetails=await page.locator('details').evaluateAll(items=>items.map(item=>item.open));await page.evaluate(()=>window.addEventListener('beforeprint',()=>{const root=document.querySelector('.story-article')||document.querySelector('main');window.printedClosedDetails=root?[...root.querySelectorAll('details')].filter(item=>!item.open).length:0;},{once:true}));await page.emulateMedia({media:'print'});const target=info.outputPath('print-'+name+'.pdf');await page.pdf({path:target,format:'A4',printBackground:true,preferCSSPageSize:true});expect(fs.statSync(target).size).toBeGreaterThan(15000);expect(await page.evaluate(()=>window.printedClosedDetails)).toBe(0);expect(await page.locator('details').evaluateAll(items=>items.map(item=>item.open))).toEqual(initialDetails);await info.attach('print-'+name,{path:target,contentType:'application/pdf'});await page.emulateMedia({media:'screen'});
  }
 });
+
+test('donation stories and their metadata avoid unconfirmed membership promises',async({page})=>{
+ for(const key of ['membership','steady-giving','foundation-care','good-keeps-going']){
+  await page.goto('/stories/'+key+'/');
+  await expect(page.locator('.story-article')).toContainText('상조 가입');
+  await expect(page.locator('.story-article')).not.toContainText(/법인 단체계약|상조 비용 부담|후원 종료.*혜택 종료/);
+  await expect(page.locator('.dialog-bottom [data-type="donor"]')).toHaveText('정기후원 시작하기');
+  expect(await page.locator('meta[name="description"]').getAttribute('content')).not.toMatch(/상조 멤버십.*제공|재단.*부담|혜택 종료/);
+ }
+});
