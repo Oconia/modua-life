@@ -9,7 +9,7 @@ const id='00000000-0000-4000-8000-000000000001';
 const contract=JSON.parse(await fs.readFile(new URL('./fixtures/life-admin-contract.json',import.meta.url),'utf8'));
 function setup(responses=[],override){
   const calls=[],events=[];
-  const window={location:{origin:'https://life.modua.co.kr'},ModuaLifeAPI:{session:async()=>({authorized:true,csrf:'synthetic_csrf_only'})},dispatchEvent:event=>events.push(event)};
+  const window={location:{origin:'https://life.modua.co.kr'},ModuaLifeAPI:{session:async()=>({authorized:true,memberPublicId:id,csrf:'synthetic_csrf_only'})},dispatchEvent:event=>events.push(event)};
   if(override!==undefined)window.MODUA_LIFE_API_ORIGIN=override;
   const context=vm.createContext({window,location:window.location,URL,URLSearchParams,AbortController,setTimeout,clearTimeout,CustomEvent,fetch:async(url,options)=>{calls.push({url,options});const item=responses.shift()||{};return new Response(typeof item.raw==='string'?item.raw:JSON.stringify(item.body||{}),{status:item.status||200,headers:{'content-type':item.contentType||'application/json'}});}});
   vm.runInContext(operations,context);vm.runInContext(admin,context);
@@ -18,9 +18,15 @@ function setup(responses=[],override){
 
 test('소비자 접수는 동의된 필드·회원 세션 CSRF와 기존 nonce만 전송한다',async()=>{
   const client=setup([{body:{item:{id}}}]);
-  await client.operations.createApplication({nonce:id,type:'normal',name:'검증 회원',phone:'010-0000-0000',units:1,consent:{version:'2026-12-01.2',documents:[],acceptedAt:'2026-12-02T00:00:00Z'},amount:999999,administrator:true});
+  await client.operations.createApplication({nonce:id,expectedMemberPublicId:id,type:'normal',name:'검증 회원',phone:'010-0000-0000',units:1,consent:{version:'2026-12-01.2',documents:[],acceptedAt:'2026-12-02T00:00:00Z'},amount:999999,administrator:true});
   const request=client.calls[0];assert.equal(request.url,'https://media.modua.co.kr/api/life/applications');assert.equal(request.options.cache,'no-store');assert.equal(request.options.credentials,'include');assert.equal(request.options.referrerPolicy,'no-referrer');
-  const body=JSON.parse(request.options.body);assert.equal(body.nonce,id);assert.equal(body.csrf,'synthetic_csrf_only');assert.equal('amount' in body,false);assert.equal('administrator' in body,false);
+  const body=JSON.parse(request.options.body);assert.equal(body.nonce,id);assert.equal(body.expectedMemberPublicId,id);assert.equal(body.csrf,'synthetic_csrf_only');assert.equal('amount' in body,false);assert.equal('administrator' in body,false);
+});
+
+test('입력 중 계정이 바뀌면 이전 계정의 신청을 전송하지 않는다',async()=>{
+  const client=setup();
+  await assert.rejects(client.operations.createApplication({nonce:id,expectedMemberPublicId:'00000000-0000-4000-8000-000000000002',type:'normal',name:'합성 확인',phone:'01000000000',units:1,consent:{}}),error=>error.code==='ACCOUNT_CHANGED');
+  assert.equal(client.calls.length,0);
 });
 
 test('미확인 접수는 본인 nonce 조회 경로를 사용하며 자동 생성 POST를 하지 않는다',async()=>{

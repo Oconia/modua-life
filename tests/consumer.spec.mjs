@@ -264,8 +264,8 @@ test('normal application keeps identity, units and consent choices', async ({ pa
   await noHorizontalOverflow(page);
   await capture(page, testInfo, 'normal-review');
   await expect(page.locator('.dialog [data-action="save-request"]')).toHaveCount(0);
-  await expect(page.locator('.dialog').getByRole('link', { name: '가입 문의', exact: true })).toHaveAttribute('href', 'tel:16610068');
-  await expect(page.locator('.dialog')).toContainText('신청 접수와 계약은 상담으로 진행됩니다.');
+  await expect(page.locator('.dialog [data-action="submit-application"]')).toBeVisible();
+  await expect(page.locator('.dialog')).toContainText('가입 계약과 멤버십 개시는 접수 후 별도로 확정됩니다.');
 });
 
 test('donor application preserves custom amount and payment selections', async ({ page }, testInfo) => {
@@ -304,7 +304,9 @@ test('donor application preserves custom amount and payment selections', async (
   await expect(page.locator('.success-title')).toContainText('결제 결과 확인 중');
   await page.locator('.dialog [data-action="account"]').click();
   await page.locator('.dialog [data-action="eligibility"]').click();
-  await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeDisabled();
+  await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeEnabled();
+  await expect(page.locator('.dialog [data-action="existing-apply"]')).toHaveText('후원 내역 확인 요청');
+  await expect(page.locator('.dialog')).toContainText('후원 내역 확인 전');
 });
 
 test('existing donors keep membership consent without a duplicate donation form', async ({ page }, testInfo) => {

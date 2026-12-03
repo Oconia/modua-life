@@ -31,6 +31,8 @@ jobs:
         run: npm run check:discovery
       - name: Validate consumer pages and shared links
         run: node scripts/validate-site.mjs
+      - name: Verify administrator and member API client contracts
+        run: node --test tests/life-service-clients.test.mjs
       - name: Install Chromium on the isolated runner
         run: npx --no-install playwright install --with-deps chromium
       - name: Verify consumer flows and capture each viewport

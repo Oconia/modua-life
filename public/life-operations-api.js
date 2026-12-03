@@ -49,9 +49,13 @@ async function application(applicationId){if(!id(applicationId))throw invalid('I
 async function applicationByNonce(nonce){if(!id(nonce))throw invalid('INVALID_NONCE');return item(await request('/api/life/applications/nonce/'+nonce));}
 async function wallet(){const payload=await request('/api/life/points');if(typeof payload.enabled!=='boolean'||(payload.enabled?(!Number.isSafeInteger(payload.balance)||!Array.isArray(payload.items)):payload.balance!==null))throw invalid();return payload;}
 async function createApplication(data){
-  if(!record(data)||!id(data.nonce)||!['normal','existing'].includes(data.type)||typeof data.name!=='string'||data.name.trim().length<1||data.name.length>100||typeof data.phone!=='string'||data.phone.length>30||!record(data.consent))throw invalid('INVALID_APPLICATION');
+  if(!record(data)||!id(data.nonce)||!id(data.expectedMemberPublicId)||!['normal','existing'].includes(data.type)||typeof data.name!=='string'||data.name.trim().length<1||data.name.length>100||typeof data.phone!=='string'||data.phone.length>30||!record(data.consent))throw invalid('INVALID_APPLICATION');
   if(data.type==='normal'&&(!Number.isInteger(data.units)||data.units<1||data.units>3))throw invalid('INVALID_APPLICATION');
-  const body={nonce:data.nonce,type:data.type,name:data.name.trim(),phone:data.phone,...(data.type==='normal'?{units:data.units}:{}),consent:data.consent,csrf:await csrf()};
+  const current=await window.ModuaLifeAPI.session(true);
+  if(!current.authorized)throw new ServiceError(401,'LOGIN_REQUIRED');
+  if(current.memberPublicId!==data.expectedMemberPublicId)throw new ServiceError(409,'ACCOUNT_CHANGED','계정이 변경되었습니다. 신청 내용을 다시 확인해 주세요.');
+  if(typeof current.csrf!=='string'||!current.csrf||current.csrf.length>1024)throw invalid('INVALID_CSRF');
+  const body={nonce:data.nonce,expectedMemberPublicId:data.expectedMemberPublicId,type:data.type,name:data.name.trim(),phone:data.phone,...(data.type==='normal'?{units:data.units}:{}),consent:data.consent,csrf:current.csrf};
   return item(await request('/api/life/applications','POST',body));
 }
 window.ModuaLifeServiceTransport=Object.freeze({request,query,list,item,csrf,record,id,invalid,ServiceError});
