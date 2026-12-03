@@ -296,7 +296,7 @@ test('접수 조회 제한·기간 만료·실제 파기를 구분하고 원문 
 });
 
 test('회원 상세는 최근 접수를 요약하고 전체 목록에 같은 회원 범위를 유지한다',async({page})=>{
-  const state=await mock(page);await page.goto('/admin/');await nav(page,'members').click();await page.locator('[data-open="member"]').first().click();await expect(page.locator('[data-open="application"]')).toHaveCount(5);await page.getByRole('button',{name:'회원 접수 전체 보기'}).click();await expect(page.getByRole('heading',{name:'신청 접수',exact:true})).toBeVisible();await expect.poll(()=>state.memberFilter).toBe(ids.member);
+  const state=await mock(page);await page.goto('/admin/');await nav(page,'members').click();await page.locator('[data-open="member"]').first().click();await expect(page.locator('[data-open="application"]')).toHaveCount(5);await page.getByRole('button',{name:'신청별 동의 기록',exact:true}).click();await expect(page.getByRole('heading',{name:'신청 접수',exact:true})).toBeVisible();await expect.poll(()=>state.memberFilter).toBe(ids.member);await page.goBack();await expect(page.getByRole('heading',{name:'회원 정보',exact:true})).toBeVisible();await page.getByRole('button',{name:'회원 접수 전체 보기'}).click();await expect(page.getByRole('heading',{name:'신청 접수',exact:true})).toBeVisible();await expect.poll(()=>state.memberFilter).toBe(ids.member);
 });
 
 test('종결·탈퇴 영향 확인에서 취소하면 요청하지 않고 후원·계약과 구분한다',async({page})=>{
