@@ -134,8 +134,22 @@ test('회원 상태 변경은 별도 확인과 현재 버전을 사용한다',as
   const state=await mock(page);await page.goto('/admin/');await nav(page,'members').click();await page.locator('[data-open="member"]').first().click();const form=page.locator('#member-state-form');await form.getByLabel('회원 상태',{exact:true}).selectOption('suspended');await form.getByLabel('변경 사유').fill('합성 상태 변경 검증');page.once('dialog',dialog=>dialog.accept());await form.getByRole('button',{name:'회원 상태 변경'}).click();await expect.poll(()=>state.memberChange?.status).toBe('suspended');expect(state.memberChange).toMatchObject({expectedVersion:1,csrf:'synthetic_csrf_only'});
 });
 
-test('연락처 보관 만료와 실제 파기를 구분하고 원문 조회를 차단한다',async({page})=>{
-  const state=await mock(page,{contactState:'expired'});await page.goto('/admin/');await nav(page,'applications').click();await page.locator('[data-open="application"]').first().click();await expect(page.getByText('연락처와 업무 메모의 보관 기간이 끝나 조회할 수 없습니다.',{exact:false})).toBeVisible();await expect(page.locator('#application-contact-form')).toHaveCount(0);state.contactState='destroyed';await page.getByRole('button',{name:'최신 상태 확인',exact:true}).click();await expect(page.getByText('연락처와 업무 메모의 보관이 종료되어 파기됐습니다.',{exact:false})).toBeVisible();await expect(page.locator('#application-contact-form')).toHaveCount(0);
+test('접수 조회 제한·기간 만료·실제 파기를 구분하고 원문 조회를 차단한다',async({page})=>{
+  const state=await mock(page,{contactState:'restricted'});
+  await page.goto('/admin/');
+  await nav(page,'applications').click();
+  await page.locator('[data-open="application"]').first().click();
+  const contactForm=page.locator('#application-contact-form');
+  await expect(page.getByText('종결되거나 철회된 접수의 연락처와 업무 메모는 조회할 수 없습니다.',{exact:false})).toBeVisible();
+  await expect(contactForm).toHaveCount(0);
+  state.contactState='expired';
+  await page.getByRole('button',{name:'최신 상태 확인',exact:true}).click();
+  await expect(page.getByText('조회 가능 기간이 끝나 연락처와 업무 메모를 확인할 수 없습니다.',{exact:false})).toBeVisible();
+  await expect(contactForm).toHaveCount(0);
+  state.contactState='destroyed';
+  await page.getByRole('button',{name:'최신 상태 확인',exact:true}).click();
+  await expect(page.getByText('연락처와 업무 메모가 파기됐습니다.',{exact:false})).toBeVisible();
+  await expect(contactForm).toHaveCount(0);
 });
 
 test('회원 상세는 최근 접수를 요약하고 전체 목록에 같은 회원 범위를 유지한다',async({page})=>{
@@ -143,7 +157,7 @@ test('회원 상세는 최근 접수를 요약하고 전체 목록에 같은 회
 });
 
 test('종결·탈퇴 영향 확인에서 취소하면 요청하지 않고 후원·계약과 구분한다',async({page})=>{
-  const state=await mock(page);await page.goto('/admin/');await nav(page,'applications').click();await page.locator('[data-open="application"]').first().click();await page.locator('#transition-form').getByLabel('처리 상태',{exact:true}).selectOption('closed');let prompt='';page.once('dialog',dialog=>{prompt=dialog.message();return dialog.dismiss();});await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();expect(state.transitionCount||0).toBe(0);expect(prompt).toContain('즉시 파기');expect(prompt).toContain('정기후원 결제·상조 계약 종료는 별도');
-  await nav(page,'members').click();await page.locator('[data-open="member"]').first().click();const form=page.locator('#member-state-form');await form.getByLabel('회원 상태',{exact:true}).selectOption('withdrawn');await form.getByLabel('변경 사유').fill('합성 탈퇴 상태 검증');page.once('dialog',dialog=>{prompt=dialog.message();return dialog.dismiss();});await form.getByRole('button',{name:'회원 상태 변경'}).click();expect(state.memberChange).toBeUndefined();expect(prompt).toContain('복구할 수 없');expect(prompt).toContain('상조 웹회원 프로필의 이름·이메일·전화번호를 즉시 파기');expect(prompt).toContain('정기후원 결제·상조 계약 종료와 신청 기록 보관은 별도');
+  const state=await mock(page);await page.goto('/admin/');await nav(page,'applications').click();await page.locator('[data-open="application"]').first().click();await page.locator('#transition-form').getByLabel('처리 상태',{exact:true}).selectOption('closed');let prompt='';page.once('dialog',dialog=>{prompt=dialog.message();return dialog.dismiss();});await page.getByRole('button',{name:'처리 내용 저장',exact:true}).click();expect(state.transitionCount||0).toBe(0);expect(prompt).toContain('연락처와 업무 메모 조회가 제한');expect(prompt).toContain('개인정보 삭제와 정기후원 결제·상조 계약 종료는 별도');
+  await nav(page,'members').click();await page.locator('[data-open="member"]').first().click();const form=page.locator('#member-state-form');await form.getByLabel('회원 상태',{exact:true}).selectOption('withdrawn');await form.getByLabel('변경 사유').fill('합성 탈퇴 상태 검증');page.once('dialog',dialog=>{prompt=dialog.message();return dialog.dismiss();});await form.getByRole('button',{name:'회원 상태 변경'}).click();expect(state.memberChange).toBeUndefined();expect(prompt).toContain('회원의 원문 연락처를 조회할 수 없습니다');expect(prompt).toContain('개인정보 삭제와 정기후원 결제·상조 계약 종료는 별도');
   page.once('dialog',dialog=>dialog.accept());await form.getByRole('button',{name:'회원 상태 변경'}).click();await expect(page.getByText('탈퇴한 회원의 원문 연락처는 조회할 수 없습니다.',{exact:true})).toBeVisible();await expect(page.locator('#contact-form,#grant-admin-form')).toHaveCount(0);
 });
