@@ -3,10 +3,10 @@ import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {createLifeMock,localOrigin,mockMemberId,otherMockMemberId,mockAttemptId} from './life-api-mock.mjs';
 
-// Exact local proposal, never deployed or loaded by production HTML. Source:
-// handoff-20261203/consent-policy-proposal/legal.2026-12-03.1.proposal.js.
-const proposedLegal=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.proposal.js',import.meta.url),'utf8');
-expect(createHash('sha256').update(proposedLegal).digest('hex')).toBe('89a813fc656b226b603a5cea27058385880ae4b72bf8fb442d84d574b365a4d6');
+// Exact historical archive, injected only for cached-form compatibility tests.
+// The default route loads the current public/legal.js without an override.
+const legacyLegal=await fs.readFile(new URL('./fixtures/legal.2026-12-01.2.legacy.js',import.meta.url),'utf8');
+expect(createHash('sha256').update(legacyLegal).digest('hex')).toBe('b06342b968e52f1b37a99e9f0950597e2edf2dbf117220e19e35ebebae335795');
 const oldVersion='2026-12-01.2',newVersion='2026-12-03.1';
 const donorDocuments=['eligibility-donor','collection-donor','donation','transfer-donor'];
 const oldNonce='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -15,7 +15,7 @@ const test=base.extend({lifeMock:[async({context,page},use)=>{
  const external=[],errors=[];page.on('pageerror',error=>errors.push(error.message));
  await context.route('**/*',async route=>{
   const request=route.request(),url=new URL(request.url());
-  if(url.origin===localOrigin&&url.pathname==='/legal.js'&&mock.policyVersion===newVersion)return route.fulfill({contentType:'text/javascript;charset=utf-8',body:proposedLegal});
+  if(url.origin===localOrigin&&url.pathname==='/legal.js'&&mock.policyVersion===oldVersion)return route.fulfill({contentType:'text/javascript;charset=utf-8',body:legacyLegal});
   if(url.origin==='https://media.modua.co.kr'&&request.method()==='POST'&&['/api/life/checkout','/api/life/applications'].includes(url.pathname)&&mock.rejections.length){
    const rejected=mock.rejections.shift();mock.rejectedBodies.push(request.postDataJSON());if(mock.rejectionBarrier)await mock.rejectionBarrier;
    return route.fulfill({status:rejected.status||409,headers:{'Access-Control-Allow-Origin':localOrigin,'Access-Control-Allow-Credentials':'true'},contentType:'application/json',body:JSON.stringify(rejected.body||{code:'CONSENT_POLICY_UPDATED',requiredVersion:rejected.version})});
@@ -44,21 +44,24 @@ function seedOldAttempt(mock,status){
  mock.attempts.set(mockAttemptId,record);mock.latestAttemptId=mockAttemptId;mock.authorized=true;return record;
 }
 
-test('unchanged active policy submits its exact old version with current account and CSRF',async({page,lifeMock})=>{
- await review(page,lifeMock);expect(await page.evaluate(()=>ModuaLegal.version)).toBe(oldVersion);await send(page,'normal');
+test('explicit legacy policy fixture retains its exact version with current account and CSRF',async({page,lifeMock})=>{
+ lifeMock.policyVersion=oldVersion;await review(page,lifeMock);expect(await page.evaluate(()=>ModuaLegal.version)).toBe(oldVersion);await send(page,'normal');
  await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');
  expect(lifeMock.applicationCalls).toHaveLength(1);expect(lifeMock.applicationCalls[0]).toMatchObject({expectedMemberPublicId:mockMemberId,csrf:'local-mock-csrf',consent:{version:oldVersion}});await noContactInHistory(page);
 });
+test('the initial public policy submits the exact displayed version for a new application',async({page,lifeMock})=>{
+ await review(page,lifeMock);expect(await page.evaluate(()=>ModuaLegal.version)).toBe(newVersion);await send(page,'normal');await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');expect(lifeMock.applicationCalls).toHaveLength(1);expect(lifeMock.applicationCalls[0]).toMatchObject({expectedMemberPublicId:mockMemberId,csrf:'local-mock-csrf',consent:{version:newVersion,documents:['eligibility-normal','collection-normal','transfer-normal']}});await noContactInHistory(page);
+});
 for(const type of ['normal','donor'])test(`${type}: a newer server policy blocks cached form and history without changing displayed version`,async({page,lifeMock})=>{
- lifeMock.rejections.push({version:newVersion});await review(page,lifeMock,type);await send(page,type);
+ lifeMock.policyVersion=oldVersion;lifeMock.rejections.push({version:newVersion});await review(page,lifeMock,type);await send(page,type);
  const form=page.locator('#applicationForm');await expect(form).toBeVisible();await expect(form).toContainText('새로고침한 뒤 최신 내용을 확인');
  await expect(form.locator('[name="name"]')).toHaveValue('합성동의검수');await expect(form.locator('[name="privacyAgree"]')).not.toBeChecked();await expect(form.getByRole('button',{name:'신청 내용 확인',exact:true})).toBeDisabled();
  expect(await page.evaluate(()=>ModuaLegal.version)).toBe(oldVersion);await page.goBack();await expect(page.locator('#applicationForm')).toBeVisible();await expect(page.locator('#applicationForm [name="privacyAgree"]')).not.toBeChecked();await expect(page.locator('#applicationForm [type="submit"]')).toBeDisabled();
  expect(lifeMock.rejectedBodies).toHaveLength(1);expect(lifeMock.applicationCalls).toHaveLength(0);expect(lifeMock.checkoutCalls).toHaveLength(0);await noContactInHistory(page);
 });
-for(const version of ['2099-01-01.1',undefined])test(`unsupported or absent requiredVersion ${String(version)} holds donor submission`,async({page,lifeMock})=>{
+for(const version of [oldVersion,'2099-01-01.1',undefined])test(`different, unsupported or absent requiredVersion ${String(version)} holds donor submission without a downgrade`,async({page,lifeMock})=>{
  lifeMock.rejections.push({version});await review(page,lifeMock,'donor');await send(page,'donor');
- await expect(page.locator('[data-action="reload-consent"]')).toBeVisible();await expect(page.locator('#applicationForm [type="submit"]')).toBeDisabled();expect(lifeMock.rejectedBodies).toHaveLength(1);expect(lifeMock.checkoutCalls).toHaveLength(0);expect(await page.evaluate(()=>ModuaLegal.version)).toBe(oldVersion);
+ await expect(page.locator('[data-action="reload-consent"]')).toBeVisible();await expect(page.locator('#applicationForm [type="submit"]')).toBeDisabled();expect(lifeMock.rejectedBodies).toHaveLength(1);expect(lifeMock.checkoutCalls).toHaveLength(0);expect(await page.evaluate(()=>ModuaLegal.version)).toBe(newVersion);
 });
 for(const type of ['normal','donor'])test(`${type}: current known policy rejection requires new checks then one new nonce`,async({page,lifeMock})=>{
  lifeMock.policyVersion=newVersion;lifeMock.rejections.push({version:newVersion});await review(page,lifeMock,type);await send(page,type);
@@ -111,7 +114,7 @@ test('a retried donation preserves edited inputs and current consent after a def
  expect(lifeMock.checkoutCalls).toHaveLength(0);expect(JSON.stringify(old)).toBe(snapshot);await noContactInHistory(page);
 });
 
-test('proposed consent documents render through actual app modals, return safely, and print the current document',async({page,lifeMock},info)=>{
+test('published consent documents render through actual app modals, return safely, and print the current document',async({page,lifeMock},info)=>{
  lifeMock.policyVersion=newVersion;lifeMock.authorized=true;
  for(const type of ['normal','donor']){
   await page.goto('/');await page.locator(`#ways [data-action="apply"][data-type="${type}"]`).click();
@@ -119,7 +122,7 @@ test('proposed consent documents render through actual app modals, return safely
   const keys=[`eligibility-${type}`,`collection-${type}`,...(type==='donor'?['donation']:[]),`transfer-${type}`];
   for(const key of keys){
    await page.locator(`#applicationForm [data-legal="${key}"]`).click();const document=page.locator('.policy-document');
-   await expect(document).toBeVisible();await expect(document).toContainText('검토본 · 운영 미적용 · 적용일 확정 전');
+   await expect(document).toBeVisible();await expect(document).toContainText('게시일 및 시행일 2026년 12월 3일');await expect(document).not.toContainText(/검토본|운영 미적용|적용일 확정 전/);expect(await page.evaluate(()=>ModuaLegal.version)).toBe(newVersion);
    expect(await document.evaluate((element,id)=>element.outerHTML===ModuaLegal.html(id),key)).toBe(true);
    const overflow=await page.evaluate(()=>({page:document.documentElement.scrollWidth-innerWidth,dialog:document.querySelector('.dialog').scrollWidth-document.querySelector('.dialog').clientWidth}));
    expect(overflow.page).toBeLessThanOrEqual(1);expect(overflow.dialog).toBeLessThanOrEqual(1);
@@ -133,7 +136,7 @@ test('proposed consent documents render through actual app modals, return safely
     await expect(page.locator('body>main')).toBeHidden();await expect(page.locator('.dialog-top')).toBeHidden();await expect(page.locator('.dialog-bottom')).toBeHidden();
     const style=await document.evaluate(element=>({font:parseFloat(getComputedStyle(element).fontSize),position:getComputedStyle(element.closest('.dialog')).position,overflow:getComputedStyle(element.closest('.dialog')).overflow}));
     expect(style.font).toBeGreaterThanOrEqual(14.6);expect(style.position).toBe('static');expect(style.overflow).toBe('visible');
-    const pdf=info.outputPath('actual-app-proposed-consent.pdf');await page.pdf({path:pdf,format:'A4',printBackground:true,preferCSSPageSize:true});expect((await fs.stat(pdf)).size).toBeGreaterThan(10000);await info.attach('actual-app-proposed-consent',{path:pdf,contentType:'application/pdf'});
+    const pdf=info.outputPath('actual-app-published-consent.pdf');await page.pdf({path:pdf,format:'A4',printBackground:true,preferCSSPageSize:true});expect((await fs.stat(pdf)).size).toBeGreaterThan(10000);await info.attach('actual-app-published-consent',{path:pdf,contentType:'application/pdf'});
     await page.emulateMedia({media:'screen'});
    }
    if(key===`collection-${type}`)await page.goBack();else await page.getByRole('button',{name:'신청서로 돌아가기',exact:true}).click();

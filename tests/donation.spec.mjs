@@ -51,7 +51,8 @@ test('independent card donation sends consent once and never creates a funeral o
   const sent = lifeMock.checkoutCalls[0];
   expect(sent).toMatchObject({ payment: 'card', payDay: 'GEF_DEFAULT', amount: 30000, name: '화면검증', phone: '01000000000' });
   expect(sent.consent.documents).toEqual(['eligibility-donor','collection-donor','donation','transfer-donor']);
-  expect(sent.consent.version).toBeTruthy();
+  expect(sent.consent.version).toBe('2026-12-03.1');
+  expect(sent.consent.version).toBe(await page.evaluate(()=>ModuaLegal.version));
   expect(Number.isNaN(Date.parse(sent.consent.acceptedAt))).toBe(false);
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('modua.life.attempt')).attemptId)).toBe(mockAttemptId);
   await page.locator('.dialog [data-action="account"]').click();

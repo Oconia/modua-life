@@ -2,12 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs/promises';
-import {webcrypto} from 'node:crypto';
+import {webcrypto,createHash} from 'node:crypto';
 
 const sources=Object.fromEntries(await Promise.all(['life-api','life-operations-api','consumer-operations'].map(async name=>[name,await fs.readFile(new URL('../public/'+name+'.js',import.meta.url),'utf8')])));
 const member='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',nonce='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const oldVersion='2026-12-01.2',newVersion='2026-12-03.1';
 const consent={version:oldVersion,documents:['eligibility-normal','collection-normal','transfer-normal'],acceptedAt:'2026-12-02T00:00:00.000Z'};
+test('initial public policy changes only publication metadata in the reviewed proposal',async()=>{
+ const proposal=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.proposal.js',import.meta.url),'utf8'),published=await fs.readFile(new URL('../public/legal.js',import.meta.url),'utf8');
+ assert.equal(createHash('sha256').update(proposal).digest('hex'),'89a813fc656b226b603a5cea27058385880ae4b72bf8fb442d84d574b365a4d6');
+ assert.equal(published.replace(/\r\n/g,'\n'),proposal.replace('/* LOCAL PROPOSAL ONLY. Not published; activation date is not set. */','/* Initial public intake policy. Published and effective 2026-12-03 (Asia/Seoul). */').replace('검토본 · 운영 미적용 · 적용일 확정 전','게시일 및 시행일 2026년 12월 3일').replace(/\r\n/g,'\n'));
+ const window={};vm.runInNewContext(published,{window});assert.equal(window.ModuaLegal.version,newVersion);
+ for(const key of ['terms','privacy','donation','membership','points','transfer','optional','collection-normal','collection-donor','collection-existing','transfer-normal','transfer-donor','transfer-existing','eligibility-normal','eligibility-donor','eligibility-existing']){const html=window.ModuaLegal.html(key);assert.match(html,/게시일 및 시행일 2026년 12월 3일/);assert.doesNotMatch(html,/검토본|운영 미적용|적용일 확정 전/);}
+});
+test('historical consent fixture preserves the exact old document bytes and version',async()=>{
+ const historical=await fs.readFile(new URL('./fixtures/legal.2026-12-01.2.legacy.js',import.meta.url),'utf8');assert.equal(createHash('sha256').update(historical).digest('hex'),'b06342b968e52f1b37a99e9f0950597e2edf2dbf117220e19e35ebebae335795');const window={};vm.runInNewContext(historical,{window});assert.equal(window.ModuaLegal.version,oldVersion);assert.match(window.ModuaLegal.html('privacy'),/게시일 2026년 12월 1일/);
+});
 function apiContext(source,responses){
  const calls=[],window={location:{origin:'https://life.modua.co.kr'},ModuaLifeAPI:{session:async()=>({authorized:true,memberPublicId:member,csrf:'synthetic_csrf_only'})},dispatchEvent:()=>{}};
  const context=vm.createContext({window,location:window.location,URL,URLSearchParams,AbortController,setTimeout,clearTimeout,CustomEvent,fetch:async(url,options)=>{calls.push({url,options});const response=responses.shift();assert(response,'Unexpected synthetic request');return new Response(JSON.stringify(response.body),{status:response.status||200,headers:{'content-type':'application/json'}});}});
