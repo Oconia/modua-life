@@ -22,7 +22,7 @@ function origin() {
 const apiOrigin=origin();
 async function request(path,method='GET',body) {
   if(!apiOrigin)throw invalid('INVALID_API_ORIGIN');
-  if(typeof path!=='string'||!/^\/api\/life\/[a-z0-9/?=&%+_.:-]+$/i.test(path)||path.includes('..')||!['GET','POST','PATCH'].includes(method))throw invalid('INVALID_REQUEST');
+  if(typeof path!=='string'||!/^\/api\/life\/[a-z0-9/?=&%+_.:-]+$/i.test(path)||path.split('?')[0].includes('..')||!['GET','POST','PATCH'].includes(method))throw invalid('INVALID_REQUEST');
   let serialized;
   if(body!==undefined){try{serialized=JSON.stringify(body);}catch{throw invalid('INVALID_REQUEST');}if(!serialized||serialized.length>65536)throw invalid('INVALID_REQUEST');}
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -39,7 +39,8 @@ async function request(path,method='GET',body) {
 function query(input={},allow=['q','status','cursor','limit']) {
   if(!record(input))throw invalid('INVALID_REQUEST');const params=new URLSearchParams();
   for(const key of allow){const value=input[key];if(value===undefined||value===null||value==='')continue;if(key==='limit'){if(!Number.isInteger(value)||value<1||value>100)throw invalid('INVALID_REQUEST');}else if(typeof value!=='string'||value.length>(key==='q'?80:1024)||/[\u0000-\u001f\u007f-\u009f]/.test(value))throw invalid('INVALID_REQUEST');params.set(key,String(value));}
-  return params.size?'?'+params.toString():'';
+  // URLSearchParams leaves '*' literal; encode it for the request path allowlist.
+  return params.size?'?'+params.toString().replaceAll('*','%2A'):'';
 }
 function list(payload){if(!record(payload)||!Array.isArray(payload.items)||payload.items.length>100||!payload.items.every(record)||(payload.nextCursor!==null&&payload.nextCursor!==undefined&&(typeof payload.nextCursor!=='string'||payload.nextCursor.length>1024)))throw invalid();return payload;}
 function item(payload){if(!record(payload)||!record(payload.item)||!id(payload.item.id))throw invalid();return payload;}
