@@ -47,6 +47,28 @@ test('공백 포함 검색은 인코딩하고 배정 목록은 최소필드 경�
   await client.admin.members({q:'검증 회원'});assert.equal(new URL(client.calls[0].url).searchParams.get('q'),'검증 회원');await client.admin.administrators({assignable:'1'});assert.equal(new URL(client.calls[1].url).searchParams.get('assignable'),'1');
 });
 
+test('회원·접수 검색어의 별표·연속 마침표·구분 문자는 원문을 보존해 전송한다',async()=>{
+  for(const method of ['members','applications'])for(const q of ['검증**','이름..확인','검증 회원','010-0000-0000','a+b@example.invalid','이름&status=withdrawn','#?/%']){
+    const client=setup([{body:{items:[],nextCursor:null}}]);
+    await client.admin[method]({q,limit:50});
+    assert.equal(client.calls.length,1);
+    const url=new URL(client.calls[0].url);
+    assert.equal(url.pathname,'/api/life/admin/'+method);
+    assert.equal(url.searchParams.get('q'),q);
+    assert.equal(url.searchParams.get('limit'),'50');
+    assert.equal(url.searchParams.has('status'),false);
+    assert.equal(url.hash,'');
+    assert.equal(client.calls[0].options.method,'GET');
+  }
+});
+
+test('검색어 인코딩 보완 후에도 외부 URL·경로 이동·제어 문자 요청은 차단한다',async()=>{
+  const client=setup();
+  for(const path of ['https://example.invalid/api/life/admin/members','//example.invalid/api/life/admin/members','/api/life/../admin/members','/api/life/admin/members#fragment'])await assert.rejects(client.transport.request(path),error=>error.code==='INVALID_REQUEST');
+  await assert.rejects(client.admin.members({q:'test\nquery'}),error=>error.code==='INVALID_REQUEST');
+  assert.equal(client.calls.length,0);
+});
+
 test('초대는 preview 후 동의한 등급과 정책 버전을 명시한 claim만 허용한다',async()=>{
   const token='synthetic-invitation-token-only';const roleId='operations_manager';const client=setup([{body:{item:{id,roleId,policyVersion:1}}},{body:{item:{id,status:'claimed_pending_identity_review'}}}]);
   await client.admin.previewInvitation(token);assert.match(client.calls[0].url,/\/invitations\/preview$/);await assert.rejects(client.admin.claimInvitation(token),error=>error.code==='INVALID_INVITATION');assert.equal(client.calls.length,1);
