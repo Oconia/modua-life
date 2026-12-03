@@ -120,6 +120,8 @@ function sessionView(payload) {
     configured: payload.configured, authorized: payload.authorized, csrf: payload.csrf,
     memberPublicId: payload.authorized ? payload.memberPublicId.toLowerCase() : null,
     regularReady: payload.regularReady, billingDaySupported: payload.billingDaySupported,
+    operationsReady: payload.operationsReady === true,
+    adminAccess: Object.freeze({ allowed: payload.authorized && isRecord(payload.adminAccess) && payload.adminAccess.allowed === true }),
   };
   if (payload.profile !== undefined && payload.profile !== null) {
     if (!isRecord(payload.profile)) throw invalid();
@@ -155,10 +157,11 @@ async function csrfSession() {
   return current;
 }
 
-async function login(provider) {
+async function login(provider, returnTo = '/') {
   if (!PROVIDERS.has(provider)) throw invalid('INVALID_PROVIDER');
+  if (!['/', '/admin/'].includes(returnTo)) throw invalid('INVALID_RETURN_PATH');
   const current = await csrfSession();
-  const payload = await request('/api/life/login/' + provider, 'POST', { csrf: current.csrf });
+  const payload = await request('/api/life/login/' + provider, 'POST', { csrf: current.csrf, returnTo });
   return Object.freeze({ url: httpsUrl(payload.url) });
 }
 
@@ -173,9 +176,11 @@ function checkoutData(data) {
   if (!isRecord(data) || !validId(data.nonce) || !Number.isSafeInteger(data.amount) || data.amount < 1 || data.payment !== 'card' || data.payDay !== 'GEF_DEFAULT') throw invalid('INVALID_REQUEST');
   for (const key of ['name', 'phone']) if (typeof data[key] !== 'string' || !data[key].trim() || data[key].length > 100 || /[\u0000-\u001f\u007f-\u009f]/.test(data[key])) throw invalid('INVALID_REQUEST');
   if (!isRecord(data.consent)) throw invalid('INVALID_REQUEST');
+  if (data.expectedMemberPublicId !== undefined && !validId(data.expectedMemberPublicId)) throw invalid('INVALID_REQUEST');
   return {
     nonce: data.nonce, amount: data.amount, payment: 'card', payDay: 'GEF_DEFAULT',
     name: data.name.trim(), phone: data.phone.trim(), consent: jsonCopy(data.consent),
+    ...(data.expectedMemberPublicId === undefined ? {} : { expectedMemberPublicId: data.expectedMemberPublicId }),
   };
 }
 
@@ -186,6 +191,7 @@ async function checkout(data) {
   try {
     const current = await csrfSession();
     if (!current.authorized) throw new LifeAPIError(401, 'AUTH_REQUIRED');
+    if (body.expectedMemberPublicId !== undefined && body.expectedMemberPublicId !== current.memberPublicId) throw new LifeAPIError(409, 'ACCOUNT_CHANGED');
     if (!current.regularReady) throw new LifeAPIError(503, 'REGULAR_NOT_READY');
     const payload = await request('/api/life/checkout', 'POST', { ...body, csrf: current.csrf });
     if (!validId(payload.attemptId)) throw invalid();

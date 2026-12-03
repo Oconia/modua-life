@@ -55,7 +55,10 @@ test('card checkout sends consent once and verifies the first payment before mem
   await page.locator('.dialog [data-action="account"]').click();
   await expect(page.locator('.dialog')).not.toContainText('신청 가능');
   await page.locator('.dialog [data-action="eligibility"]').click();
-  await expect(page.locator('[data-action="existing-apply"]')).toBeDisabled();
+  await expect(page.locator('[data-action="existing-apply"]')).toBeEnabled();
+  await expect(page.locator('[data-action="existing-apply"]')).toHaveText('후원 내역 확인 요청');
+  await expect(page.locator('.dialog')).toContainText('후원 내역 확인 전');
+  expect(lifeMock.checkoutCalls).toHaveLength(1);
   await page.locator('.dialog [data-action="home"]').click();
   await page.goto('/?donation=' + mockAttemptId);
   lifeMock.statusOverride = 'PAID';

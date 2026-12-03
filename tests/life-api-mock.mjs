@@ -4,6 +4,7 @@ export const mockMemberId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const otherMockMemberId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export function createLifeMock() {
   const state = { authorized: false, memberPublicId: mockMemberId, profile: null, logoutStatus: 200, checkoutCalls: [], attemptLookups: [], checkoutStatus: 'PENDING', statusOverride: null, latestAttemptId: null, checkoutDelayMs: 0, attemptDelayMs: 0, abortCheckout: false, attempts: new Map(), aliases: new Map(), attemptOwners: new Map([[mockAttemptId,mockMemberId]]) };
+  state.adminAllowed=false;state.applicationCalls=[];state.applicationRecords=new Map();state.applicationNonces=new Map();state.applicationAbort=false;state.applicationStatus=200;
   const headers = { 'Access-Control-Allow-Origin': localOrigin, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   const consent = { version: 'test', documents: ['eligibility-donor','collection-donor','donation','transfer-donor'], acceptedAt: '2026-12-02T00:00:00.000Z' };
   const seeded = { attemptId: mockAttemptId, status: 'PAID', amount: 30000, request: { name: '화면검증', phone: '01000000000', payDay: 'GEF_DEFAULT', payment: 'card', consent }, billingDaySupported: false };
@@ -19,7 +20,7 @@ export function createLifeMock() {
     }
     if (url.origin !== 'https://media.modua.co.kr' || !url.pathname.startsWith('/api/life/')) return false;
     if (request.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return true; }
-    if (url.pathname === '/api/life/session') { await json({ configured: true, authorized: state.authorized, memberPublicId: state.authorized ? state.memberPublicId : null, csrf: 'local-mock-csrf', regularReady: true, billingDaySupported: false, ...(state.authorized && state.profile ? {profile:state.profile} : {}), ...(state.authorized && state.latestAttemptId && state.attemptOwners.get(state.latestAttemptId)===state.memberPublicId ? { attemptId: state.latestAttemptId } : {}) }); return true; }
+    if (url.pathname === '/api/life/session') { await json({ configured: true, authorized: state.authorized, memberPublicId: state.authorized ? state.memberPublicId : null, csrf: 'local-mock-csrf', regularReady: true, operationsReady:true, adminAccess:{allowed:state.authorized&&state.adminAllowed}, billingDaySupported: false, ...(state.authorized && state.profile ? {profile:state.profile} : {}), ...(state.authorized && state.latestAttemptId && state.attemptOwners.get(state.latestAttemptId)===state.memberPublicId ? { attemptId: state.latestAttemptId } : {}) }); return true; }
     if (/^\/api\/life\/login\/(kakao|naver|google)$/.test(url.pathname)) { await json({ url: 'https://api.gef.kr/__local-test-login' }); return true; }
     if (url.pathname === '/api/life/logout') { if(state.logoutStatus===200)state.authorized = false; await json({ ok: state.logoutStatus===200 },state.logoutStatus); return true; }
     if (!state.authorized) { await json({ code: 'AUTH_REQUIRED' }, 401); return true; }
@@ -32,6 +33,19 @@ export function createLifeMock() {
       if (state.checkoutDelayMs) await new Promise(resolve => setTimeout(resolve, state.checkoutDelayMs));
       await json({ attemptId: mockAttemptId, launchUrl: 'https://api.gef.kr/__local-test-checkout' }); return true;
     }
+    if (url.pathname === '/api/life/points') {await json({enabled:false,balance:null,items:[],reason:'POINTS_SOURCE_NOT_CONNECTED'});return true;}
+    if (url.pathname === '/api/life/applications' && request.method()==='GET') {await json({items:[...state.applicationRecords.values()].filter(item=>item.owner===state.memberPublicId).map(({owner,...item})=>item),nextCursor:null});return true;}
+    if (url.pathname === '/api/life/applications' && request.method()==='POST') {
+      const body=request.postDataJSON(),owner=state.memberPublicId;state.applicationCalls.push(body);
+      if(state.applicationStatus!==200){await json({code:'APPLICATION_STORAGE_UNAVAILABLE'},state.applicationStatus);return true;}
+      let item=state.applicationRecords.get(state.applicationNonces.get(owner+':'+body.nonce));
+      if(!item){item={id:crypto.randomUUID(),owner,type:body.type,status:'received',version:1,createdAt:Date.now(),contact:{name:body.name,phone:body.phone},units:body.units||1};state.applicationRecords.set(item.id,item);state.applicationNonces.set(owner+':'+body.nonce,item.id);}
+      if(state.applicationBarrier)await state.applicationBarrier;
+      if(state.applicationAbort){await route.abort('timedout');return true;}
+      const {owner:ignored,...view}=item;await json({item:view});return true;
+    }
+    const applicationMatch=/^\/api\/life\/applications\/(?:nonce\/)?([a-f0-9-]+)$/i.exec(url.pathname);
+    if(applicationMatch){const key=url.pathname.includes('/nonce/')?state.applicationNonces.get(state.memberPublicId+':'+applicationMatch[1]):applicationMatch[1];const item=state.applicationRecords.get(key);if(!item||item.owner!==state.memberPublicId){await json({code:'APPLICATION_NOT_FOUND'},404);return true;}const {owner,...view}=item;await json({item:view,membership:item.type==='existing'?{qualificationStatus:'unverified',coverageStatus:'not_started',verificationEnabled:false}:null});return true;}
     const match = /^\/api\/life\/attempts\/([a-f0-9-]+)$/i.exec(url.pathname);
     if (match) {
       state.attemptLookups.push(match[1]);

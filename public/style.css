@@ -206,3 +206,5 @@ dl,dd{margin:0}.catalog-lead{margin-bottom:18px}.catalog-lead h2{font-size:30px;
 .hero-title-link{color:inherit;text-decoration:none}.story-breadcrumb{font-size:13px;color:#62665e;margin-bottom:16px}.story-breadcrumb a,.source-note a{text-decoration:underline;text-underline-offset:3px}.source-note{margin-top:30px;padding-top:18px;border-top:1px solid #e7e8e3;font-size:13px;color:#61665c;line-height:1.65}.source-note p+p{margin-top:6px}.story-article h1.dialog-title{line-height:1.2}.no-script-return{padding:18px;text-align:center}
 
 .guide-title{font-size:16px;font-weight:750;line-height:1.4;margin:0}
+
+.my-menu .admin-entry{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:15px 0;border-bottom:1px solid var(--line);font-size:16px;font-weight:650}.request-card span{display:block;font-size:14px;color:var(--muted)}

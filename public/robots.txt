@@ -1,5 +1,5 @@
 # Public content may be indexed. Private data is protected by authenticated APIs.
-# Admin/member documents must expose noindex when implemented; robots is not access control.
+# Administrator documents expose noindex; robots is not access control.
 User-agent: *
 Disallow: /api/
 Disallow: /auth/
