@@ -45,10 +45,10 @@ test('policy code on503 is ambiguous and does not expose trusted transition meta
  for(const source of ['life-api','life-operations-api']){const client=apiContext(source,[{status:503,body:{code:'CONSENT_POLICY_UPDATED',requiredVersion:newVersion}}]);const promise=source==='life-api'?client.window.ModuaLifeAPI.attempt(nonce):client.window.ModuaLifeOperationsAPI.applications();await assert.rejects(promise,error=>error.status===503&&!Object.hasOwn(error,'requiredVersion'));}
 });
 
-function consumerSetup({storedNonce=null,lookupError=null,storedItem=null,createError=null,consentAllowed=true,policyVersion=oldVersion}={}){
+function consumerSetup({storedNonce=null,lookupError=null,storedItem=null,createError=null,consentAllowed=true,policyVersion=oldVersion,operationsAPI=null}={}){
  const storage=new Map(storedNonce?[['modua.life.application',JSON.stringify({memberPublicId:member,nonce:storedNonce})]]:[]),calls=[],reviews=[],layers=[],messages=[];
  const state={session:true,memberPublicId:member,privateEpoch:'epoch',stack:[],drafts:{normal:{name:'합성신청자'}}};
- const window={ModuaLifeOperationsAPI:{applicationByNonce:async id=>{calls.push({kind:'lookup',id});if(lookupError)throw lookupError;return {item:storedItem||{id:nonce,type:'normal'}};},createApplication:async body=>{calls.push({kind:'create',body:JSON.parse(JSON.stringify(body))});if(createError)throw createError;return {item:{id:nonce,type:'normal'}};}}};
+ const window={ModuaLifeOperationsAPI:operationsAPI||{applicationByNonce:async id=>{calls.push({kind:'lookup',id});if(lookupError)throw lookupError;return {item:storedItem||{id:nonce,type:'normal'}};},createApplication:async body=>{calls.push({kind:'create',body:JSON.parse(JSON.stringify(body))});if(createError)throw createError;return {item:{id:nonce,type:'normal'}};}}};
  const context=vm.createContext({window,crypto:webcrypto,sessionStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)}});
  vm.runInContext(sources['consumer-operations'],context);
  const instance=window.createModuaConsumerOperations({state,esc:String,icon:()=>'',refreshAuth:async()=>({authorized:true,operationsReady:true}),samePrivateContext:(id,epoch)=>id===state.memberPublicId&&epoch===state.privateEpoch,openLayer:value=>layers.push(value),toast:value=>messages.push(value),consentDocuments:()=>[['ageAgree','eligibility-normal'],['privacyAgree','collection-normal'],['transferAgree','transfer-normal']],policyVersion,selectedTypeLabel:String,canSubmitConsent:()=>consentAllowed,requireConsentReview:(type,data,error)=>reviews.push({type,data,error})});
@@ -153,6 +153,30 @@ test('a delayed prior-account404 cannot create or clear the new account referenc
  const pending=c.instance.submit('normal',c.data,c.button);await ready;c.state.memberPublicId=nonce;c.state.privateEpoch='new-account';c.instance.clear(nonce);
  const replacement=JSON.stringify({memberPublicId:nonce,nonce});c.storage.set('modua.life.application',replacement);release();await pending;
  assert.deepEqual(c.calls.map(call=>call.kind),['lookup']);assert.equal(c.storage.get('modua.life.application'),replacement);assert.equal(c.layers.length,0);assert.equal(c.reviews.length,0);
+});
+for(const invalidName of ['   ','<합성신청자>'])test(`an unsubmitted local name rejection permits correction without a recovery lookup: ${JSON.stringify(invalidName)}`,async()=>{
+ const client=apiContext('life-operations-api',[{body:{item:{id:nonce,type:'normal'}}}]);const c=consumerSetup({operationsAPI:client.window.ModuaLifeOperationsAPI});
+ c.data.name=invalidName;await c.instance.submit('normal',c.data,c.button);assert.equal(client.calls.length,0);assert.equal(c.storage.has('modua.life.application'),false);assert.equal(c.button.disabled,false);
+ c.data.name='정정한합성신청자';await c.instance.submit('normal',c.data,c.button);
+ assert.equal(client.calls.length,1);assert.equal(client.calls[0].options.method,'POST');assert.equal(JSON.parse(client.calls[0].options.body).name,c.data.name);assert.equal(c.layers.length,1);
+});
+test('an unsubmitted session preflight failure permits the first request after session recovery',async()=>{
+ const client=apiContext('life-operations-api',[{body:{item:{id:nonce,type:'normal'}}}]);const c=consumerSetup({operationsAPI:client.window.ModuaLifeOperationsAPI});
+ const session=client.window.ModuaLifeAPI.session;client.window.ModuaLifeAPI.session=async()=>{throw Error('합성 세션 조회 실패');};
+ await c.instance.submit('normal',c.data,c.button);assert.equal(client.calls.length,0);assert.equal(c.storage.has('modua.life.application'),false);
+ client.window.ModuaLifeAPI.session=session;await c.instance.submit('normal',c.data,c.button);assert.equal(client.calls.length,1);assert.equal(client.calls[0].options.method,'POST');assert.equal(c.layers.length,1);
+});
+test('a server input rejection with forged unsubmitted flags cannot release the request reference',async()=>{
+ const client=apiContext('life-operations-api',[{status:400,body:{code:'INVALID_APPLICATION',notSubmitted:true}},{status:404,body:{code:'APPLICATION_NOT_FOUND'}}]);const c=consumerSetup({operationsAPI:client.window.ModuaLifeOperationsAPI});
+ await c.instance.submit('normal',c.data,c.button);const stored=c.storage.get('modua.life.application');assert.ok(stored);
+ c.data.name='정정한합성신청자';await c.instance.submit('normal',c.data,c.button);assert.deepEqual(client.calls.map(call=>call.options.method),['POST','GET']);assert.equal(c.storage.get('modua.life.application'),stored);assert.equal(c.layers.length,0);
+});
+test('even a proven unsubmitted retry cannot release the earlier unresolved POST',async()=>{
+ const client=apiContext('life-operations-api',[]);let localError;try{await client.window.ModuaLifeOperationsAPI.createApplication({});}catch(error){localError=error;}
+ const c=consumerSetup({lookupError:{status:404},createError:{status:503,code:'STORAGE_UNAVAILABLE'}});await c.instance.submit('normal',c.data,c.button);const stored=c.storage.get('modua.life.application');
+ c.api.isUnsubmittedApplicationError=client.window.ModuaLifeOperationsAPI.isUnsubmittedApplicationError;c.api.createApplication=async body=>{c.calls.push({kind:'create',body});throw localError;};
+ await c.instance.submit('normal',c.data,c.button);assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup','create']);assert.equal(c.storage.get('modua.life.application'),stored);
+ c.data.name='정정한합성신청자';await c.instance.submit('normal',c.data,c.button);assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup','create','lookup']);assert.equal(c.storage.get('modua.life.application'),stored);
 });
 test('concurrent clicks cannot generate another request or nonce',async()=>{
  const c=consumerSetup();let release,started;const ready=new Promise(resolve=>started=resolve),barrier=new Promise(resolve=>release=resolve);

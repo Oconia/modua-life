@@ -39,7 +39,7 @@
     submitted=true;replaying=Boolean(priorNonce);const result=await api().createApplication(pending.body);
     if(!isCurrent(context))return;
     forget();pending=null;state.drafts[type]={};openLayer({kind:'applicationResult',item:result.item},true);
-   }catch(error){if(isCurrent(context)){if(submitted&&error.status===409&&error.code==='CONSENT_POLICY_UPDATED'){if(replaying)toast('이전 신청의 접수 결과를 확인하고 있습니다. 잠시 후 같은 신청에서 다시 확인해 주세요.');else{pending=null;forget();requireConsentReview(type,data,error);}}else toast(error.message||'접수 결과를 확인하지 못했습니다. 같은 신청에서 다시 확인해 주세요.');}}
+   }catch(error){if(isCurrent(context)){if(submitted&&!replaying&&api().isUnsubmittedApplicationError?.(error)){pending=null;forget();toast(error.message||(error.code==='INVALID_APPLICATION'?'신청자 이름과 연락처, 구좌를 확인해 주세요.':'신청 내용을 확인한 뒤 다시 시도해 주세요.'));}else if(submitted&&error.status===409&&error.code==='CONSENT_POLICY_UPDATED'){if(replaying)toast('이전 신청의 접수 결과를 확인하고 있습니다. 잠시 후 같은 신청에서 다시 확인해 주세요.');else{pending=null;forget();requireConsentReview(type,data,error);}}else toast(error.message||'접수 결과를 확인하지 못했습니다. 같은 신청에서 다시 확인해 주세요.');}}
    finally{busy=false;if(button.isConnected)button.disabled=false;}
   }
   return Object.freeze({views,requests,detail,wallet,submit,clear});

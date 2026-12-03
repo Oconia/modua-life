@@ -11,9 +11,9 @@ function setup(responses=[],override){
   const calls=[],events=[];
   const window={location:{origin:'https://life.modua.co.kr'},ModuaLifeAPI:{session:async()=>({authorized:true,memberPublicId:id,csrf:'synthetic_csrf_only'})},dispatchEvent:event=>events.push(event)};
   if(override!==undefined)window.MODUA_LIFE_API_ORIGIN=override;
-  const context=vm.createContext({window,location:window.location,URL,URLSearchParams,AbortController,setTimeout,clearTimeout,CustomEvent,fetch:async(url,options)=>{calls.push({url,options});const item=responses.shift()||{};return new Response(typeof item.raw==='string'?item.raw:JSON.stringify(item.body||{}),{status:item.status||200,headers:{'content-type':item.contentType||'application/json'}});}});
+  const context=vm.createContext({window,location:window.location,URL,URLSearchParams,AbortController,setTimeout,clearTimeout,CustomEvent,fetch:async(url,options)=>{calls.push({url,options});const item=responses.shift()||{};if(item.throw)throw item.throw;return new Response(typeof item.raw==='string'?item.raw:JSON.stringify(item.body||{}),{status:item.status||200,headers:{'content-type':item.contentType||'application/json'}});}});
   vm.runInContext(operations,context);vm.runInContext(admin,context);
-  return {operations:window.ModuaLifeOperationsAPI,admin:window.ModuaLifeAdminAPI,transport:window.ModuaLifeServiceTransport,calls,events};
+  return {operations:window.ModuaLifeOperationsAPI,admin:window.ModuaLifeAdminAPI,transport:window.ModuaLifeServiceTransport,calls,events,window};
 }
 
 test('소비자 접수는 동의된 필드·회원 세션 CSRF와 기존 nonce만 전송한다',async()=>{
@@ -27,6 +27,25 @@ test('입력 중 계정이 바뀌면 이전 계정의 신청을 전송하지 않
   const client=setup();
   await assert.rejects(client.operations.createApplication({nonce:id,expectedMemberPublicId:'00000000-0000-4000-8000-000000000002',type:'normal',name:'합성 확인',phone:'01000000000',units:1,consent:{}}),error=>error.code==='ACCOUNT_CHANGED');
   assert.equal(client.calls.length,0);
+});
+
+test('입력·세션·계정·CSRF 사전 오류만 실제 POST 미전송 오류로 확인한다',async()=>{
+  const valid={nonce:id,expectedMemberPublicId:id,type:'normal',name:'합성 확인',phone:'01000000000',units:1,consent:{}};
+  for(const patch of [{name:'   '},{name:'<합성 확인>'},{name:'합성\u0000확인'},{name:'가'.repeat(31)},{phone:'not-a-phone'},{units:4}]){
+    const client=setup();await assert.rejects(client.operations.createApplication({...valid,...patch}),error=>error.code==='INVALID_APPLICATION'&&client.operations.isUnsubmittedApplicationError(error));assert.equal(client.calls.length,0);
+  }
+  for(const session of [{authorized:false},{authorized:true,memberPublicId:'00000000-0000-4000-8000-000000000002',csrf:'synthetic_csrf_only'},{authorized:true,memberPublicId:id,csrf:''},Error('합성 세션 조회 실패')]){
+    const client=setup();client.window.ModuaLifeAPI.session=async()=>{if(session instanceof Error)throw session;return session;};
+    await assert.rejects(client.operations.createApplication(valid),error=>client.operations.isUnsubmittedApplicationError(error));assert.equal(client.calls.length,0);
+  }
+});
+
+test('전송 후 서버 코드·위조 미전송 표시·잘못된 응답에는 로컬 미전송 표식을 부여하지 않는다',async()=>{
+  const valid={nonce:id,expectedMemberPublicId:id,type:'normal',name:'합성 확인',phone:'01000000000',units:1,consent:{}};
+  for(const response of [{status:400,body:{code:'INVALID_APPLICATION',notSubmitted:true}},{status:503,body:{code:'INVALID_APPLICATION',notSubmitted:true}},{body:{unexpected:true}},{throw:Error('합성 전송 결과 미확정')}]){
+    const client=setup([response]);await assert.rejects(client.operations.createApplication(valid),error=>!client.operations.isUnsubmittedApplicationError(error));assert.equal(client.calls.length,1);
+    assert.equal(client.operations.isUnsubmittedApplicationError({code:'INVALID_APPLICATION',notSubmitted:true}),false);
+  }
 });
 
 test('미확인 접수는 본인 nonce 조회 경로를 사용하며 자동 생성 POST를 하지 않는다',async()=>{

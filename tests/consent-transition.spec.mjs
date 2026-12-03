@@ -56,6 +56,12 @@ test('explicit legacy policy fixture retains its exact version with current acco
 test('the initial public policy submits the exact displayed version for a new application',async({page,lifeMock})=>{
  await review(page,lifeMock);expect(await page.evaluate(()=>ModuaLegal.version)).toBe(newVersion);await send(page,'normal');await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');expect(lifeMock.applicationCalls).toHaveLength(1);expect(lifeMock.applicationCalls[0]).toMatchObject({expectedMemberPublicId:mockMemberId,csrf:'local-mock-csrf',consent:{version:newVersion,documents:['eligibility-normal','collection-normal','transfer-normal']}});await noContactInHistory(page);
 });
+for(const name of ['   ','<합성신청자>'])test(`a locally rejected name ${JSON.stringify(name)} can be corrected and submitted once`,async({page,lifeMock})=>{
+ await review(page,lifeMock);await page.getByRole('button',{name:'수정하기',exact:true}).click();await page.locator('#applicationForm [name="name"]').fill(name);await page.locator('#applicationForm').getByRole('button',{name:'신청 내용 확인',exact:true}).click();await send(page,'normal');
+ await expect(page.locator('#toast')).toContainText('신청자 이름과 연락처');await expect(page.locator('[data-action="submit-application"]')).toBeEnabled();expect(lifeMock.applicationCalls).toHaveLength(0);expect(lifeMock.rejectedBodies).toHaveLength(0);expect(await page.evaluate(()=>sessionStorage.getItem('modua.life.application'))).toBeNull();
+ await page.getByRole('button',{name:'수정하기',exact:true}).click();await page.locator('#applicationForm [name="name"]').fill('정정한합성신청자');await page.locator('#applicationForm').getByRole('button',{name:'신청 내용 확인',exact:true}).click();await send(page,'normal');
+ await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');expect(lifeMock.applicationCalls).toHaveLength(1);expect(lifeMock.applicationCalls[0].name).toBe('정정한합성신청자');await noContactInHistory(page);
+});
 for(const type of ['normal','donor'])test(`${type}: a newer server policy blocks cached form and history without changing displayed version`,async({page,lifeMock})=>{
  lifeMock.policyVersion=oldVersion;lifeMock.rejections.push({version:newVersion});await review(page,lifeMock,type);await send(page,type);
  const form=page.locator('#applicationForm');await expect(form).toBeVisible();await expect(form).toContainText('새로고침한 뒤 최신 내용을 확인');

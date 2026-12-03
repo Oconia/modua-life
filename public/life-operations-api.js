@@ -9,6 +9,8 @@ class ServiceError extends Error {
   constructor(status, code, message, requiredVersion) { super(clean(message)); this.name='ModuaLifeServiceError'; this.status=Number.isInteger(status)?status:0; this.code=typeof code==='string'&&/^[a-z0-9_.-]{1,80}$/i.test(code)?code:'API_ERROR'; if(this.status===409&&this.code==='CONSENT_POLICY_UPDATED'&&['2026-12-01.2','2026-12-03.1'].includes(requiredVersion))this.requiredVersion=requiredVersion; }
 }
 const invalid = code => new ServiceError(0,code||'INVALID_RESPONSE');
+const unsubmittedApplications=new WeakSet();
+const isUnsubmittedApplicationError=error=>record(error)&&unsubmittedApplications.has(error);
 function origin() {
   const override=window.MODUA_LIFE_API_ORIGIN;
   if(override===undefined)return DEFAULT_ORIGIN;
@@ -50,15 +52,19 @@ async function application(applicationId){if(!id(applicationId))throw invalid('I
 async function applicationByNonce(nonce){if(!id(nonce))throw invalid('INVALID_NONCE');return item(await request('/api/life/applications/nonce/'+nonce));}
 async function wallet(){const payload=await request('/api/life/points');if(typeof payload.enabled!=='boolean'||(payload.enabled?(!Number.isSafeInteger(payload.balance)||!Array.isArray(payload.items)):payload.balance!==null))throw invalid();return payload;}
 async function createApplication(data){
-  if(!record(data)||!id(data.nonce)||!id(data.expectedMemberPublicId)||!['normal','existing'].includes(data.type)||typeof data.name!=='string'||data.name.trim().length<1||data.name.length>100||typeof data.phone!=='string'||data.phone.length>30||!record(data.consent))throw invalid('INVALID_APPLICATION');
-  if(data.type==='normal'&&(!Number.isInteger(data.units)||data.units<1||data.units>3))throw invalid('INVALID_APPLICATION');
-  const current=await window.ModuaLifeAPI.session(true);
-  if(!current.authorized)throw new ServiceError(401,'LOGIN_REQUIRED');
-  if(current.memberPublicId!==data.expectedMemberPublicId)throw new ServiceError(409,'ACCOUNT_CHANGED','계정이 변경되었습니다. 신청 내용을 다시 확인해 주세요.');
-  if(typeof current.csrf!=='string'||!current.csrf||current.csrf.length>1024)throw invalid('INVALID_CSRF');
-  const body={nonce:data.nonce,expectedMemberPublicId:data.expectedMemberPublicId,type:data.type,name:data.name.trim(),phone:data.phone,...(data.type==='normal'?{units:data.units}:{}),consent:data.consent,csrf:current.csrf};
+  let body;
+  try{
+    if(!record(data)||!id(data.nonce)||!id(data.expectedMemberPublicId)||!['normal','existing'].includes(data.type)||typeof data.name!=='string'||data.name.trim().length<1||data.name.trim().length>30||/[<>\u0000-\u001f\u007f]/.test(data.name.trim())||typeof data.phone!=='string'||data.phone.length>30||!/^01[016789]\d{7,8}$/.test(data.phone.replace(/[\s-]/g,''))||!record(data.consent))throw invalid('INVALID_APPLICATION');
+    if(data.type==='normal'&&(!Number.isInteger(data.units)||data.units<1||data.units>3))throw invalid('INVALID_APPLICATION');
+    const current=await window.ModuaLifeAPI.session(true);
+    if(!current.authorized)throw new ServiceError(401,'LOGIN_REQUIRED');
+    if(current.memberPublicId!==data.expectedMemberPublicId)throw new ServiceError(409,'ACCOUNT_CHANGED','계정이 변경되었습니다. 신청 내용을 다시 확인해 주세요.');
+    if(typeof current.csrf!=='string'||!current.csrf||current.csrf.length>1024)throw invalid('INVALID_CSRF');
+    body={nonce:data.nonce,expectedMemberPublicId:data.expectedMemberPublicId,type:data.type,name:data.name.trim(),phone:data.phone,...(data.type==='normal'?{units:data.units}:{}),consent:data.consent,csrf:current.csrf};
+  }catch(error){if(record(error))unsubmittedApplications.add(error);throw error;}
+  // Only preflight failures are marked: a POST or response failure may already have stored the application.
   return item(await request('/api/life/applications','POST',body));
 }
 window.ModuaLifeServiceTransport=Object.freeze({request,query,list,item,csrf,record,id,invalid,ServiceError});
-window.ModuaLifeOperationsAPI=Object.freeze({applications,application,applicationByNonce,createApplication,wallet,points:wallet});
+window.ModuaLifeOperationsAPI=Object.freeze({applications,application,applicationByNonce,createApplication,isUnsubmittedApplicationError,wallet,points:wallet});
 })();
