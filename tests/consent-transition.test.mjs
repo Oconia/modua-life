@@ -63,7 +63,7 @@ for(const status of [0,401,500,503])test(`ambiguous nonce lookup ${status} canno
  const c=consumerSetup({storedNonce:nonce,lookupError:{status,message:'합성 조회 실패'}});await c.instance.submit('normal',c.data,c.button);
  assert.deepEqual(c.calls.map(c=>c.kind),['lookup']);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,nonce);assert.equal(c.layers.length,0);
 });
-test('confirmed404 with a stale review cannot POST or discard the recovery reference',async()=>{
+test('temporary404 with a stale review cannot POST or discard the recovery reference',async()=>{
  const c=consumerSetup({storedNonce:nonce,lookupError:{status:404},consentAllowed:false});await c.instance.submit('normal',c.data,c.button);
  assert.deepEqual(c.calls.map(c=>c.kind),['lookup']);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,nonce);
 });
@@ -71,13 +71,13 @@ test('definite policy rejection requests fresh consent without automatic retry',
  const error={status:409,code:'CONSENT_POLICY_UPDATED',requiredVersion:newVersion};const c=consumerSetup({createError:error});await c.instance.submit('normal',c.data,c.button);
  assert.equal(c.calls.length,1);assert.equal(c.calls[0].kind,'create');assert.equal(c.reviews.length,1);assert.equal(c.reviews[0].error,error);assert.equal(c.storage.has('modua.life.application'),false);assert.equal(c.layers.length,0);
 });
-test('an unchanged accepted request retains account envelope, original nonce and exact consent version',async()=>{
+test('a reference alone cannot reconstruct original consent evidence after temporary404',async()=>{
  const c=consumerSetup({storedNonce:nonce,lookupError:{status:404}});await c.instance.submit('normal',c.data,c.button);
- assert.deepEqual(c.calls.map(c=>c.kind),['lookup','create']);assert.equal(c.calls[1].body.nonce,nonce);assert.equal(c.calls[1].body.expectedMemberPublicId,member);assert.equal(c.calls[1].body.consent.version,oldVersion);assert.deepEqual(c.calls[1].body.consent.documents,consent.documents);
+ assert.deepEqual(c.calls.map(c=>c.kind),['lookup']);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,nonce);assert.equal(c.layers.length,0);assert.match(c.messages.at(-1),/이전 신청/);assert.equal(c.button.disabled,false);
 });
-test('fresh consent revision after confirmed404 creates one new nonce',async()=>{
+test('fresh consent revision after temporary404 cannot replace the unresolved nonce',async()=>{
  const c=consumerSetup({storedNonce:nonce,lookupError:{status:404}});c.data.consentRevision=1;await c.instance.submit('normal',c.data,c.button);
- assert.deepEqual(c.calls.map(c=>c.kind),['lookup','create']);assert.notEqual(c.calls[1].body.nonce,nonce);assert.equal(c.calls[1].body.consent.version,oldVersion);
+ assert.deepEqual(c.calls.map(c=>c.kind),['lookup']);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,nonce);assert.equal(c.layers.length,0);
 });
 test('policy-like503 from create preserves unresolved reference without requesting new consent',async()=>{
  const c=consumerSetup({createError:{status:503,code:'CONSENT_POLICY_UPDATED',requiredVersion:newVersion}});await c.instance.submit('normal',c.data,c.button);
@@ -87,15 +87,72 @@ test('unexpected policy409 during nonce lookup cannot discard an existing recove
  const c=consumerSetup({storedNonce:nonce,lookupError:{status:409,code:'CONSENT_POLICY_UPDATED',requiredVersion:newVersion}});await c.instance.submit('normal',c.data,c.button);
  assert.deepEqual(c.calls.map(c=>c.kind),['lookup']);assert.equal(c.reviews.length,0);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,nonce);
 });
-test('new policy after confirmed404 uses fresh nonce and exact new document version',async()=>{
+test('new policy after temporary404 cannot replace the unresolved nonce',async()=>{
  const c=consumerSetup({storedNonce:nonce,lookupError:{status:404},policyVersion:newVersion});await c.instance.submit('normal',c.data,c.button);
- assert.notEqual(c.calls[1].body.nonce,nonce);assert.equal(c.calls[1].body.consent.version,newVersion);assert.deepEqual(c.calls[1].body.consent.documents,consent.documents);
+ assert.deepEqual(c.calls.map(c=>c.kind),['lookup']);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,nonce);assert.equal(c.layers.length,0);
 });
-test('same pending request after503 and confirmed404 preserves nonce, acceptedAt and all consent evidence',async()=>{
+test('same pending request after503 and temporary404 preserves nonce, acceptedAt and all consent evidence',async()=>{
  const c=consumerSetup({lookupError:{status:404},createError:{status:503,code:'STORAGE_UNAVAILABLE'}});
  await c.instance.submit('normal',c.data,c.button);const original=c.calls[0].body;
  await c.instance.submit('normal',c.data,c.button);assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup','create']);
  assert.deepEqual(c.calls[2].body,original);assert.equal(c.reviews.length,0);assert.equal(c.layers.length,0);
+ assert.equal(original.expectedMemberPublicId,member);assert.equal(original.consent.version,oldVersion);assert.deepEqual(original.consent.documents,consent.documents);
+});
+for(const changed of ['name','phone','units','consentRevision'])test(`changed ${changed} cannot replace a pending request after503 and temporary404`,async()=>{
+ const c=consumerSetup({lookupError:{status:404},createError:{status:503,code:'STORAGE_UNAVAILABLE'}});
+ await c.instance.submit('normal',c.data,c.button);const original=c.calls[0].body;
+ c.data[changed]=typeof c.data[changed]==='number'?c.data[changed]+1:c.data[changed]+'1';
+ await c.instance.submit('normal',c.data,c.button);
+ assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup']);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,original.nonce);assert.equal(c.layers.length,0);
+});
+for(const changed of [false,true])test(`lost session reference preserves the in-memory pending request with changed input=${changed}`,async()=>{
+ const c=consumerSetup({lookupError:{status:404},createError:{status:503,code:'STORAGE_UNAVAILABLE'}});
+ await c.instance.submit('normal',c.data,c.button);const original=c.calls[0].body;c.storage.clear();if(changed)c.data.consentRevision++;
+ await c.instance.submit('normal',c.data,c.button);
+ assert.deepEqual(c.calls.map(call=>call.kind),changed?['create','lookup']:['create','lookup','create']);assert.equal(c.calls[1].id,original.nonce);
+ if(!changed)assert.deepEqual(c.calls[2].body,original);assert.equal(c.layers.length,0);
+});
+test('missing lookup capability cannot bypass an unresolved stored request',async()=>{
+ const c=consumerSetup({storedNonce:nonce});delete c.api.applicationByNonce;await c.instance.submit('normal',c.data,c.button);
+ assert.equal(c.calls.length,0);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,nonce);assert.equal(c.layers.length,0);
+});
+test('temporary404 followed by a completed original request recovers without another create',async()=>{
+ const c=consumerSetup({storedNonce:nonce,lookupError:{status:404},policyVersion:newVersion});c.data.consentRevision=1;
+ await c.instance.submit('normal',c.data,c.button);c.api.applicationByNonce=async id=>{c.calls.push({kind:'lookup',id});return {item:{id:nonce,type:'normal'}};};
+ await c.instance.submit('normal',c.data,c.button);
+ assert.deepEqual(c.calls.map(call=>call.kind),['lookup','lookup']);assert.equal(c.layers.length,1);assert.equal(c.layers[0].item.id,nonce);assert.equal(c.storage.has('modua.life.application'),false);
+});
+test('only definite create policy rejection releases the old nonce for an explicit new consent request',async()=>{
+ const c=consumerSetup({createError:{status:409,code:'CONSENT_POLICY_UPDATED',requiredVersion:newVersion},policyVersion:newVersion});
+ await c.instance.submit('normal',c.data,c.button);const first=c.calls[0].body;
+ assert.equal(c.calls.length,1);assert.equal(c.storage.has('modua.life.application'),false);
+ c.data.consentRevision++;c.api.createApplication=async body=>{c.calls.push({kind:'create',body});return {item:{id:nonce,type:'normal'}};};
+ await c.instance.submit('normal',c.data,c.button);
+ assert.deepEqual(c.calls.map(call=>call.kind),['create','create']);assert.notEqual(c.calls[1].body.nonce,first.nonce);assert.equal(c.calls[1].body.consent.version,newVersion);assert.equal(c.layers.length,1);
+});
+test('policy409 on a retry cannot disprove completion of the original unresolved POST',async()=>{
+ const c=consumerSetup({lookupError:{status:404},createError:{status:503,code:'STORAGE_UNAVAILABLE'}});
+ await c.instance.submit('normal',c.data,c.button);const original=c.calls[0].body;
+ c.api.createApplication=async body=>{c.calls.push({kind:'create',body:JSON.parse(JSON.stringify(body))});throw {status:409,code:'CONSENT_POLICY_UPDATED',requiredVersion:newVersion};};
+ await c.instance.submit('normal',c.data,c.button);
+ assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup','create']);assert.deepEqual(c.calls[2].body,original);assert.equal(c.storage.has('modua.life.application'),true);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,original.nonce);assert.equal(c.reviews.length,0);
+ c.data.consentRevision++;await c.instance.submit('normal',c.data,c.button);
+ assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup','create','lookup']);assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,original.nonce);
+ c.api.applicationByNonce=async id=>{c.calls.push({kind:'lookup',id});return {item:{id:nonce,type:'normal'}};};await c.instance.submit('normal',c.data,c.button);
+ assert.equal(c.layers.length,1);assert.equal(c.storage.has('modua.life.application'),false);assert.equal(c.calls.filter(call=>call.kind==='create').length,2);
+});
+test('a changed stored reference cannot reuse another in-memory pending request',async()=>{
+ const c=consumerSetup({lookupError:{status:404},createError:{status:503,code:'STORAGE_UNAVAILABLE'}});
+ await c.instance.submit('normal',c.data,c.button);const replacement=JSON.stringify({memberPublicId:member,nonce});c.storage.set('modua.life.application',replacement);
+ await c.instance.submit('normal',c.data,c.button);
+ assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup']);assert.equal(c.calls[1].id,nonce);assert.equal(c.storage.get('modua.life.application'),replacement);
+});
+test('a delayed prior-account404 cannot create or clear the new account reference',async()=>{
+ const c=consumerSetup({storedNonce:nonce});let release,started;const ready=new Promise(resolve=>started=resolve),barrier=new Promise(resolve=>release=resolve);
+ c.api.applicationByNonce=async id=>{c.calls.push({kind:'lookup',id});started();await barrier;throw {status:404};};
+ const pending=c.instance.submit('normal',c.data,c.button);await ready;c.state.memberPublicId=nonce;c.state.privateEpoch='new-account';c.instance.clear(nonce);
+ const replacement=JSON.stringify({memberPublicId:nonce,nonce});c.storage.set('modua.life.application',replacement);release();await pending;
+ assert.deepEqual(c.calls.map(call=>call.kind),['lookup']);assert.equal(c.storage.get('modua.life.application'),replacement);assert.equal(c.layers.length,0);assert.equal(c.reviews.length,0);
 });
 test('concurrent clicks cannot generate another request or nonce',async()=>{
  const c=consumerSetup();let release,started;const ready=new Promise(resolve=>started=resolve),barrier=new Promise(resolve=>release=resolve);

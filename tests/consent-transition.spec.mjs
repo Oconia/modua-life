@@ -37,6 +37,10 @@ async function fillAndReview(page,type){
  await form.getByRole('button',{name:'신청 내용 확인',exact:true}).click();
 }
 const send=async(page,type)=>page.locator(`[data-action="${type==='donor'?'save-request':'submit-application'}"]`).click();
+async function sendAndWaitForMockCheckoutReturn(page){
+ await Promise.all([page.waitForURL(url=>url.origin===localOrigin&&url.searchParams.get('donation')===mockAttemptId,{waitUntil:'domcontentloaded'}),send(page,'donor')]);
+ await expect(page.locator('.success-title')).toContainText('결제 결과 확인 중');
+}
 async function noContactInHistory(page){const history=await page.evaluate(()=>JSON.stringify(window.history.state));expect(history).not.toContain('합성동의검수');expect(history).not.toContain('01000000000');}
 function seedOldAttempt(mock,status){
  const request={name:'합성동의검수',phone:'01000000000',payment:'card',payDay:'GEF_DEFAULT',consent:{version:oldVersion,documents:donorDocuments,acceptedAt:'2026-12-02T00:00:00.000Z'}};
@@ -69,7 +73,7 @@ for(const type of ['normal','donor'])test(`${type}: current known policy rejecti
  const rejected=lifeMock.rejectedBodies[0];expect(rejected.consent.version).toBe(newVersion);
  await page.locator('[data-legal="collection-'+type+'"]').click();await expect(page.locator('.policy-document')).toContainText(type==='donor'?'임시 신청 원문':'항목별');
  await page.getByRole('button',{name:'신청서로 돌아가기',exact:true}).click();await expect(page.locator('#applicationForm [name="privacyAgree"]')).not.toBeChecked();
- await fillAndReview(page,type);await send(page,type);
+ await fillAndReview(page,type);if(type==='donor')await sendAndWaitForMockCheckoutReturn(page);else{await send(page,type);await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');}
  const calls=type==='donor'?lifeMock.checkoutCalls:lifeMock.applicationCalls;await expect.poll(()=>calls.length).toBe(1);
  expect(calls[0].nonce).not.toBe(rejected.nonce);expect(calls[0].consent.version).toBe(newVersion);expect(calls[0].consent.acceptedAt).not.toBe(rejected.consent.acceptedAt);expect(calls[0].csrf).toBe('local-mock-csrf');await noContactInHistory(page);
 });
@@ -78,7 +82,7 @@ for(const status of ['FAILED','CANCELLED'])test(`old ${status} preserves evidenc
  await page.goto('/?donation='+mockAttemptId);await page.locator('[data-action="retry-donation"]').click();
  await expect(page.locator('#applicationForm [name="name"]')).toHaveValue('합성동의검수');for(const field of ['ageAgree','privacyAgree','donationAgree','transferAgree'])await expect(page.locator(`#applicationForm [name="${field}"]`)).not.toBeChecked();
  expect(lifeMock.checkoutCalls).toHaveLength(0);expect(JSON.stringify(old)).toBe(snapshot);
- await fillAndReview(page,'donor');await send(page,'donor');await expect.poll(()=>lifeMock.checkoutCalls.length).toBe(1);expect(lifeMock.checkoutCalls[0].consent.version).toBe(newVersion);expect(lifeMock.checkoutCalls[0].consent.documents).toEqual(donorDocuments);expect(JSON.stringify(old)).toBe(snapshot);
+ await fillAndReview(page,'donor');await sendAndWaitForMockCheckoutReturn(page);await expect.poll(()=>lifeMock.checkoutCalls.length).toBe(1);expect(lifeMock.checkoutCalls[0].consent.version).toBe(newVersion);expect(lifeMock.checkoutCalls[0].consent.documents).toEqual(donorDocuments);expect(JSON.stringify(old)).toBe(snapshot);
 });
 for(const status of ['PENDING','PAID'])test(`old ${status} remains lookup-only after a new-policy form is explicitly submitted`,async({page,lifeMock})=>{
  lifeMock.policyVersion=newVersion;seedOldAttempt(lifeMock,status);await review(page,lifeMock,'donor');await send(page,'donor');await expect(page.locator('.success-title')).toContainText(status==='PAID'?'첫 후원금 결제를 확인':'결제 결과 확인 중');expect(lifeMock.checkoutCalls).toHaveLength(0);expect(lifeMock.attemptLookups).toContain(mockAttemptId);
@@ -93,10 +97,25 @@ test('old successful application nonce is recovered under the new displayed poli
  await page.addInitScript(({member,nonce})=>sessionStorage.setItem('modua.life.application',JSON.stringify({memberPublicId:member,nonce,consentVersion:'2026-12-01.2',consentRevision:0})),{member:mockMemberId,nonce:oldNonce});
  await review(page,lifeMock);await send(page,'normal');await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');expect(lifeMock.applicationCalls).toHaveLength(0);
 });
-test('a missing old application uses a fresh nonce only after explicit new-policy consent',async({page,lifeMock})=>{
- lifeMock.policyVersion=newVersion;
- await page.addInitScript(({member,nonce})=>sessionStorage.setItem('modua.life.application',JSON.stringify({memberPublicId:member,nonce,consentVersion:'2026-12-01.2',consentRevision:0})),{member:mockMemberId,nonce:oldNonce});
- await review(page,lifeMock);expect(lifeMock.applicationCalls).toHaveLength(0);await send(page,'normal');await expect.poll(()=>lifeMock.applicationCalls.length).toBe(1);expect(lifeMock.applicationCalls[0].nonce).not.toBe(oldNonce);expect(lifeMock.applicationCalls[0].consent.version).toBe(newVersion);
+for(const referenceVersion of [oldVersion,newVersion])test(`temporary404 for a ${referenceVersion} reference stays lookup-only until the original application appears`,async({page,lifeMock})=>{
+ lifeMock.policyVersion=newVersion;const lookups=[];page.on('request',request=>{if(request.method()==='GET'&&new URL(request.url()).pathname==='/api/life/applications/nonce/'+oldNonce)lookups.push(request.url());});
+ await page.addInitScript(({member,nonce,version})=>sessionStorage.setItem('modua.life.application',JSON.stringify({memberPublicId:member,nonce,consentVersion:version,consentRevision:3})),{member:mockMemberId,nonce:oldNonce,version:referenceVersion});
+ await review(page,lifeMock);const stored=await page.evaluate(()=>sessionStorage.getItem('modua.life.application'));
+ for(let attempt=1;attempt<=2;attempt++){
+  await send(page,'normal');await expect.poll(()=>lookups.length).toBe(attempt);await expect(page.locator('[data-action="submit-application"]')).toBeEnabled();await expect(page.locator('#toast')).toContainText('이전 신청의 접수 결과');
+  expect(lifeMock.applicationCalls).toHaveLength(0);expect(lifeMock.rejectedBodies).toHaveLength(0);expect(await page.evaluate(()=>sessionStorage.getItem('modua.life.application'))).toBe(stored);
+ }
+ const id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';lifeMock.applicationRecords.set(id,{id,owner:mockMemberId,type:'normal',status:'received',version:1,createdAt:Date.now()});lifeMock.applicationNonces.set(mockMemberId+':'+oldNonce,id);
+ await send(page,'normal');await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');expect(lifeMock.applicationCalls).toHaveLength(0);expect(lookups).toHaveLength(3);expect(await page.evaluate(()=>sessionStorage.getItem('modua.life.application'))).toBeNull();await noContactInHistory(page);
+});
+test('an unresolved application retry policy409 preserves the original nonce through edited inputs and delayed completion',async({page,lifeMock})=>{
+ lifeMock.rejections.push({status:503,body:{code:'STORAGE_UNAVAILABLE',message:'합성 저장 결과 미확정'}},{version:newVersion});await review(page,lifeMock);await send(page,'normal');
+ await expect(page.locator('#toast')).toContainText('합성 저장 결과 미확정');await expect(page.locator('[data-action="submit-application"]')).toBeEnabled();const original=lifeMock.rejectedBodies[0],stored=await page.evaluate(()=>sessionStorage.getItem('modua.life.application'));
+ await send(page,'normal');await expect.poll(()=>lifeMock.rejectedBodies.length).toBe(2);await expect(page.locator('[data-action="submit-application"]')).toBeEnabled();await expect(page.locator('#toast')).toContainText('이전 신청의 접수 결과');expect(lifeMock.rejectedBodies[1]).toEqual(original);expect(await page.evaluate(()=>sessionStorage.getItem('modua.life.application'))).toBe(stored);
+ await page.getByRole('button',{name:'수정하기',exact:true}).click();await page.locator('#applicationForm [name="name"]').fill('수정한합성신청자');await page.locator('#applicationForm').getByRole('button',{name:'신청 내용 확인',exact:true}).click();await send(page,'normal');
+ await expect(page.locator('[data-action="submit-application"]')).toBeEnabled();await expect(page.locator('#toast')).toContainText('이전 신청의 접수 결과');expect(lifeMock.rejectedBodies).toHaveLength(2);expect(lifeMock.applicationCalls).toHaveLength(0);expect(await page.evaluate(()=>sessionStorage.getItem('modua.life.application'))).toBe(stored);
+ const id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';lifeMock.applicationRecords.set(id,{id,owner:mockMemberId,type:'normal',status:'received',version:1,createdAt:Date.now()});lifeMock.applicationNonces.set(mockMemberId+':'+original.nonce,id);
+ await send(page,'normal');await expect(page.locator('.success-title')).toHaveText('신청을 접수했어요.');expect(lifeMock.rejectedBodies).toHaveLength(2);expect(lifeMock.applicationCalls).toHaveLength(0);expect(await page.evaluate(()=>sessionStorage.getItem('modua.life.application'))).toBeNull();await noContactInHistory(page);
 });
 test('a delayed previous-account policy rejection cannot replace the current account screen',async({page,lifeMock})=>{
  let release;lifeMock.rejectionBarrier=new Promise(resolve=>release=resolve);lifeMock.rejections.push({version:newVersion});

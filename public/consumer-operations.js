@@ -24,21 +24,22 @@
   async function detail(id){const context=current();try{if(!await authorized(context))return;openLayer({kind:'requestDetail'});const entry=state.stack.at(-1);const result=await api().application(id);if(isCurrent(context)&&state.stack.at(-1)===entry)openLayer({kind:'requestDetail',item:result.item},true);}catch(error){if(isCurrent(context))openLayer({kind:'requestDetail',error:error.message||'신청을 확인하지 못했습니다.'},state.stack.at(-1)?.kind==='requestDetail');}}
   async function wallet(){const context=current();try{if(!await authorized(context))return;openLayer({kind:'wallet',loading:true});const entry=state.stack.at(-1);const result=await api().wallet();if(isCurrent(context)&&state.stack.at(-1)===entry)openLayer({kind:'wallet',wallet:result},true);}catch(error){if(isCurrent(context))openLayer({kind:'wallet',error:error.message||'포인트를 확인하지 못했습니다.'},state.stack.at(-1)?.kind==='wallet');}}
   async function submit(type,data,button){
-   if(busy)return;busy=true;button.disabled=true;const context=current();let submitted=false;
+   if(busy)return;busy=true;button.disabled=true;const context=current();let submitted=false,replaying=false;
    try{
     if(!await authorized(context))return;
     const key=JSON.stringify([type,data.name,data.phone,Number(data.units||1),policyVersion,data.consentRevision]);
-    const prior=reference(),priorNonce=prior?.nonce;
-    if(priorNonce&&api().applicationByNonce){try{const found=await api().applicationByNonce(priorNonce);if(!isCurrent(context))return;forget();pending=null;state.drafts[type]={};openLayer({kind:'applicationResult',item:found.item},true);toast('이전에 접수된 신청을 확인했습니다.');return;}catch(error){if(error.status!==404)throw error;}}
+    const prior=reference(),priorNonce=prior?.nonce||(pending?.body.expectedMemberPublicId===context.member?pending.body.nonce:null);
+    if(priorNonce){if(!api().applicationByNonce)throw Error('이전 신청의 접수 결과를 확인하지 못했습니다. 잠시 후 다시 확인해 주세요.');try{const found=await api().applicationByNonce(priorNonce);if(!isCurrent(context))return;forget();pending=null;state.drafts[type]={};openLayer({kind:'applicationResult',item:found.item},true);toast('이전에 접수된 신청을 확인했습니다.');return;}catch(error){if(error.status!==404)throw error;}}
     if(!isCurrent(context))return;
     if(!canSubmitConsent(type,data)){requireConsentReview(type,data);return;}
-    const changedConsent=prior&&(prior.version!==policyVersion||prior.revision!==data.consentRevision);
-    if(!pending||pending.key!==key)pending={key,body:{nonce:(!changedConsent&&priorNonce)||crypto.randomUUID(),expectedMemberPublicId:context.member,type,name:data.name,phone:data.phone,...(type==='normal'?{units:Number(data.units||1)}:{}),consent:{version:policyVersion,documents:consentDocuments(type).map(([,document])=>document),acceptedAt:new Date().toISOString()}}};
+    // A lookup404 can race the original POST. Only its unchanged in-memory body is safe to retry.
+    if(priorNonce&&(!pending||pending.body.expectedMemberPublicId!==context.member||pending.key!==key||pending.body.nonce!==priorNonce)){toast('이전 신청의 접수 결과를 확인하고 있습니다. 잠시 후 같은 신청에서 다시 확인해 주세요.');return;}
+    if(!pending||pending.body.expectedMemberPublicId!==context.member)pending={key,body:{nonce:crypto.randomUUID(),expectedMemberPublicId:context.member,type,name:data.name,phone:data.phone,...(type==='normal'?{units:Number(data.units||1)}:{}),consent:{version:policyVersion,documents:consentDocuments(type).map(([,document])=>document),acceptedAt:new Date().toISOString()}}};
     remember(pending.body.nonce,policyVersion,data.consentRevision);
-    submitted=true;const result=await api().createApplication(pending.body);
+    submitted=true;replaying=Boolean(priorNonce);const result=await api().createApplication(pending.body);
     if(!isCurrent(context))return;
     forget();pending=null;state.drafts[type]={};openLayer({kind:'applicationResult',item:result.item},true);
-   }catch(error){if(isCurrent(context)){if(submitted&&error.status===409&&error.code==='CONSENT_POLICY_UPDATED'){pending=null;forget();requireConsentReview(type,data,error);}else toast(error.message||'접수 결과를 확인하지 못했습니다. 같은 신청에서 다시 확인해 주세요.');}}
+   }catch(error){if(isCurrent(context)){if(submitted&&error.status===409&&error.code==='CONSENT_POLICY_UPDATED'){if(replaying)toast('이전 신청의 접수 결과를 확인하고 있습니다. 잠시 후 같은 신청에서 다시 확인해 주세요.');else{pending=null;forget();requireConsentReview(type,data,error);}}else toast(error.message||'접수 결과를 확인하지 못했습니다. 같은 신청에서 다시 확인해 주세요.');}}
    finally{busy=false;if(button.isConnected)button.disabled=false;}
   }
   return Object.freeze({views,requests,detail,wallet,submit,clear});
