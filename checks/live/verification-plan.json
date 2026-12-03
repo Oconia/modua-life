@@ -1,17 +1,22 @@
 {
   "schemaVersion": 1,
-  "preparedAtUtc": "2026-12-02T10:18:54.286Z",
+  "preparedAtUtc": "2026-12-03T00:34:43.611Z",
   "scope": "QA branch only; root owns push and one dispatch of the new SHA",
-  "branch": "codex/live-ui-verification",
-  "baselineQaCommit": "575d100",
-  "expectedProductionFrontendCommit": "34d8e90e2f0fb7a646bc3ec2a55b6df8e5ad7944",
+  "branch": "codex/life-admin-live-qa",
+  "baselineQaCommit": "f973f72144505637e427fc046c6f19fc0ed61ae8",
+  "expectedProductionFrontendCommit": null,
   "expectedAssets": {
-    "app": 19,
-    "lifeApi": 17
+    "app": 20,
+    "lifeApi": 18
   },
   "expectedAnonymousSession": {
     "authorized": false,
     "memberPublicId": null,
+    "operationsReady": true,
+    "member": null,
+    "adminAccessAllowed": false,
+    "profileAbsent": true,
+    "attemptAbsent": true,
     "billingSchedule": "GEF_DEFAULT"
   },
   "viewports": [
@@ -45,15 +50,18 @@
     "product keyboard tabs and Escape; menu return"
   ],
   "addedFlows": [
-    "latest app19/lifeApi17 and real hero story anchors",
-    "anonymous memberPublicId null contract",
-    "HTML GET/no-JS metadata and readable public content for home/normal/membership/health",
-    "public utility guide noindex",
-    "robots/sitemap public route boundaries"
+    "app20/lifeApi18 and existing public hero anchors",
+    "operationsReady true with anonymous GCA/member/adminAccess contract; no raw session saved",
+    "normal and existing-donor request entry stops at three sign-in choices; no submission or SNS click",
+    "admin public shell GET 200/noindex/nofollow, no embedded identity/contact/private payload markers or rendered records",
+    "fixed 13 anonymous member/admin/invitation/operations GETs must return401/403 and code-only error shape",
+    "exact mediaOrigin/GET/no-query/path/status exceptions only; all other HTTP failures fail QA",
+    "dynamic attempt/member identity paths and SNS/payment callbacks blocked before upstream",
+    "existing public no-JS/crawl tests retained"
   ],
-  "scheduledPlaywrightTests": 30,
+  "scheduledPlaywrightTests": 39,
   "expectedAutoplayViewportSkips": 2,
-  "expectedRunnablePlaywrightTests": 28,
+  "expectedRunnablePlaywrightTests": 37,
   "networkPolicy": {
     "allowedOrigins": [
       "https://life.modua.co.kr",
@@ -80,19 +88,50 @@
     "rawBodiesHeadersCookiesSaved": false,
     "apiResponsesMocked": false,
     "userBrowserUsed": false,
-    "proxyDenialClassification": "The attempted egress is blocked and fails QA; proxy denials are separate from actual production HTTP resource failures."
+    "proxyDenialClassification": "The attempted egress is blocked and fails QA; proxy denials are separate from actual production HTTP resource failures.",
+    "anonymousBackendPathAllowlist": [
+      "/api/life/session",
+      "/api/life/admin/context",
+      "/api/life/admin/dashboard",
+      "/api/life/admin/members",
+      "/api/life/admin/invitations",
+      "/api/life/admin/roles",
+      "/api/life/admin/administrators",
+      "/api/life/admin/applications",
+      "/api/life/admin/points",
+      "/api/life/admin/integrations/central",
+      "/api/life/admin/audit",
+      "/api/life/member",
+      "/api/life/applications",
+      "/api/life/points"
+    ],
+    "intendedDenialException": {
+      "origin": "https://media.modua.co.kr",
+      "method": "GET",
+      "queryAllowed": false,
+      "statuses": [
+        401,
+        403
+      ],
+      "path": "exact fixed collection/session-access boundary paths only",
+      "other4xx": "fail"
+    },
+    "rawErrorMessagesSaved": false,
+    "deniedPrivatePathIdentifiersSaved": false,
+    "privateSurfaceFailureScreenshots": false
   },
   "localVerification": {
     "javascriptSyntax": {
       "passed": true,
-      "files": 4
+      "files": 6
     },
-    "loopbackPolicyUnitTests": 2,
-    "loopbackPolicyPassed": true,
+    "policyUnitTests": 5,
+    "policyPassed": true,
     "externalDialInUnitTests": false,
     "playwrightBrowserExecution": false,
     "playwrightCollection": false,
-    "reason": "Local Playwright dependency is absent; no local browser run or installation was attempted. Root owns the workflow run."
+    "originalTenTestsPreserved": true,
+    "reason": "No local Playwright installation/browser run; root owns push, exact-SHA collection and isolated read-only runner."
   },
   "workflow": {
     "path": ".github/workflows/pages.yml",
@@ -108,18 +147,26 @@
   },
   "resume": {
     "doNotRerunOldCompletedSha": true,
-    "next": "Root inspects remote QA branch and existing runs for the new committed SHA before push/dispatch. Use the existing live-ui-qa helper and do not start a duplicate run when the same SHA already has a run."
+    "next": "Root inspects codex/life-admin-live-qa remote tip and existing runs for this exact committed SHA, then performs at most one push/dispatch after confirmed core deployment. The old ops/live-ui-qa.mjs is fixed to codex/live-ui-verification and must not be invoked unchanged for this new branch."
   },
   "unverified": [
     "Actual production frontend/backend availability and cross-origin session at run time",
     "Physical device touch; Chromium touch emulation is identified in artifact",
     "Actual SNS authentication and card approval; never exercised by this suite",
     "Search indexing and AI citations",
-    "Google Drive server synchronization"
+    "Google Drive server synchronization",
+    "Core administrator/operations deployment and actual anonymous 401/403 boundary",
+    "Real authorized administrator/member/SNS/card paths remain outside this anonymous read-only suite",
+    "Maintenance/scheduled retention activation is separate and remains unapproved/inactive"
   ],
   "expectedBackendContract": {
-    "sourceCommit": "03ac5e21c68917d76265708db07d84e9adf75b10",
+    "coreDeploymentConfirmedByRoot": false,
     "anonymousMemberPublicId": null,
-    "productionDeploymentMustBeConfirmedByRoot": true
-  }
+    "operationsReady": true,
+    "member": null,
+    "adminAccessAllowed": false,
+    "coreDeploymentStatus": "Not checked by this preparation task",
+    "operationsSchemaMustBeApplied": true
+  },
+  "productionFrontendCommitStatus": "Root supplies the final deployed core SHA; this QA branch preserves its baseline product tree."
 }
