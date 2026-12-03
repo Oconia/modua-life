@@ -1,0 +1,717 @@
+{
+  "provenance": {
+    "sourceCommit": "f3417004ff85b8ceaec4b65ee27ffd03e61a45db",
+    "authImplementationCommit": "6b54aa822f0fc9cf5c9740082b0acff78be39857",
+    "executed": "Actual createLifeAdminService + createLifeAdminRequest success responses; no hand-authored response bodies",
+    "sourceFiles": [
+      {
+        "path": "worker/life-admin-schema.mjs",
+        "sha256": "f0092058a40f5aa721e4b0b4c3976af4a35037267aded74083c3d48004dbbe10"
+      },
+      {
+        "path": "worker/life-members.mjs",
+        "sha256": "487e5fbb06336e73d9c69e0a13a6305bc59ab8fa0bc241edc6e9a23e94626d3c"
+      },
+      {
+        "path": "worker/life-admin.mjs",
+        "sha256": "ce7e2553f780052662af77c275027e53c7a05c035c24ad34e16357ec1d835c7f"
+      },
+      {
+        "path": "worker/life-sync.mjs",
+        "sha256": "d3d96cfb63a04c211cd2a242678126ab73e34123d4c62383df3009e42f7064fe"
+      },
+      {
+        "path": "drizzle/0012_life_members_admin.sql",
+        "sha256": "044c9b4ae228e43bd653a1e00f73ba7d7d1ec0fd4ec7b9069f1864650b9f6147"
+      },
+      {
+        "path": "drizzle/0013_life_operations.sql",
+        "sha256": "8bcdf6e201e773b33fff38241e3c4ed2ec4340e442efa34dd486ff77fac07488"
+      }
+    ],
+    "dirtySourceFiles": [
+      "drizzle/0013_life_operations.sql"
+    ],
+    "generatorFile": "verification/life-admin-build/generate-backend-admin-contract-fixtures.mjs",
+    "generatorSha256": "b81d6aa88a911a69d520557c18c55ebd97146fbaec9eb2680e59d8b0581e6232"
+  },
+  "synthetic": {
+    "allProfilesAndIdentifiersAreSynthetic": true,
+    "usesRealGcaMembers": false,
+    "usesProductionResources": false,
+    "csrf": "Fixed synthetic 64-character hexadecimal test value; not a live token or credential",
+    "invitationTokens": "Every returned token and URL fragment is replaced with fixed synthetic 64-character hexadecimal test material; original generated values are never written",
+    "sessionCookiesAndEncryptionKeysSaved": false,
+    "replayableAgainstProduction": false
+  },
+  "fixtures": {
+    "bootstrapContext": {
+      "configured": true,
+      "authorized": true,
+      "member": {
+        "id": "53f0108f-af7d-4c6c-9e6a-093ba0c5701f",
+        "displayName": "S********"
+      },
+      "administrator": {
+        "id": "92d77c24-84ac-4003-a192-b1c9b1b59458",
+        "roleId": "super_admin",
+        "roleName": "총괄 관리자",
+        "isSuperAdmin": true,
+        "scope": "all",
+        "version": 1
+      },
+      "capabilities": [
+        "members:read",
+        "members:contact",
+        "members:write",
+        "members:export",
+        "applications:read",
+        "applications:write",
+        "applications:assign",
+        "memberships:read",
+        "memberships:write",
+        "points:read",
+        "points:adjust",
+        "sync:read",
+        "sync:retry",
+        "sync:configure",
+        "administrators:read",
+        "administrators:manage",
+        "roles:manage",
+        "invitations:manage",
+        "audit:read"
+      ],
+      "policyVersion": 1,
+      "csrf": "synthetic_csrf_only"
+    },
+    "customRoleCreated": {
+      "item": {
+        "id": "role_9cc2e0c544a04ad4a8308112b5d620c4",
+        "name": "합성 담당 등급",
+        "scope": "assigned",
+        "status": "active",
+        "version": 1,
+        "isSystem": false,
+        "isSuperAdmin": false,
+        "capabilities": [
+          "applications:read",
+          "applications:write",
+          "members:read"
+        ]
+      }
+    },
+    "administratorCreated": {
+      "item": {
+        "id": "69669b50-6b38-4641-93f6-806cc9bf7de9",
+        "memberId": "bbc11631-344a-42c2-ba4c-b85f0f990bd5",
+        "displayName": "S********",
+        "roleId": "case_operator",
+        "roleName": "담당자",
+        "isSuperAdmin": false,
+        "scope": "assigned",
+        "status": "active",
+        "version": 1
+      }
+    },
+    "viewerCreated": {
+      "item": {
+        "id": "aacae1ba-57d6-42b8-b05f-a5731c4d8462",
+        "memberId": "133dbcba-b33e-488b-a7f3-9a6eead35044",
+        "displayName": "S********",
+        "roleId": "viewer",
+        "roleName": "조회 전용",
+        "isSuperAdmin": false,
+        "scope": "all",
+        "status": "active",
+        "version": 1
+      }
+    },
+    "invitationCreated": {
+      "item": {
+        "id": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+        "roleId": "viewer",
+        "roleName": "조회 전용",
+        "scope": "all",
+        "status": "issued",
+        "version": 1,
+        "policyVersion": 2,
+        "policyCurrent": true,
+        "intendedMemberId": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+        "intendedDisplayName": "S********",
+        "claimedMemberId": null,
+        "claimedDisplayName": null,
+        "createdAt": 1796256000000,
+        "expiresAt": 1796342400000,
+        "acceptedAt": null
+      },
+      "token": "synthetic-invitation-token-only",
+      "inviteUrl": "https://life.modua.co.kr/admin/#invite=synthetic-invitation-token-only"
+    },
+    "invitationPreview": {
+      "item": {
+        "id": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+        "roleId": "viewer",
+        "roleName": "조회 전용",
+        "scope": "all",
+        "capabilities": [
+          "applications:read",
+          "members:read",
+          "memberships:read",
+          "points:read",
+          "sync:read"
+        ],
+        "policyVersion": 2,
+        "expiresAt": 1796342400000,
+        "status": "issued",
+        "intendedForCurrentMember": true
+      }
+    },
+    "invitationAccepted": {
+      "item": {
+        "id": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+        "roleId": "viewer",
+        "roleName": "조회 전용",
+        "scope": "all",
+        "status": "accepted",
+        "version": 2,
+        "policyVersion": 2,
+        "policyCurrent": true,
+        "intendedMemberId": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+        "intendedDisplayName": "S********",
+        "claimedMemberId": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+        "claimedDisplayName": "S********",
+        "createdAt": 1796256000000,
+        "expiresAt": 1796342400000,
+        "acceptedAt": 1796256000000
+      }
+    },
+    "unboundInvitationCreated": {
+      "item": {
+        "id": "8adef607-5f4c-456c-90f5-def6076f9103",
+        "roleId": "case_operator",
+        "roleName": "담당자",
+        "scope": "assigned",
+        "status": "issued",
+        "version": 1,
+        "policyVersion": 2,
+        "policyCurrent": true,
+        "intendedMemberId": null,
+        "intendedDisplayName": null,
+        "claimedMemberId": null,
+        "claimedDisplayName": null,
+        "createdAt": 1796256000000,
+        "expiresAt": 1796342400000,
+        "acceptedAt": null
+      },
+      "token": "synthetic-invitation-token-only",
+      "inviteUrl": "https://life.modua.co.kr/admin/#invite=synthetic-invitation-token-only"
+    },
+    "unboundInvitationPreview": {
+      "item": {
+        "id": "8adef607-5f4c-456c-90f5-def6076f9103",
+        "roleId": "case_operator",
+        "roleName": "담당자",
+        "scope": "assigned",
+        "capabilities": [
+          "applications:read",
+          "applications:write",
+          "members:read",
+          "memberships:read"
+        ],
+        "policyVersion": 2,
+        "expiresAt": 1796342400000,
+        "status": "issued",
+        "intendedForCurrentMember": false
+      }
+    },
+    "invitationClaimedPendingReview": {
+      "item": {
+        "id": "8adef607-5f4c-456c-90f5-def6076f9103",
+        "roleId": "case_operator",
+        "roleName": "담당자",
+        "scope": "assigned",
+        "status": "claimed_pending_identity_review",
+        "version": 2,
+        "policyVersion": 2,
+        "policyCurrent": true,
+        "intendedMemberId": null,
+        "intendedDisplayName": null,
+        "claimedMemberId": "68b756e6-6d52-4a81-b7a8-590428450a3b",
+        "claimedDisplayName": "S********",
+        "createdAt": 1796256000000,
+        "expiresAt": 1796342400000,
+        "acceptedAt": null
+      }
+    },
+    "context": {
+      "configured": true,
+      "authorized": true,
+      "member": {
+        "id": "53f0108f-af7d-4c6c-9e6a-093ba0c5701f",
+        "displayName": "S********"
+      },
+      "administrator": {
+        "id": "92d77c24-84ac-4003-a192-b1c9b1b59458",
+        "roleId": "super_admin",
+        "roleName": "총괄 관리자",
+        "isSuperAdmin": true,
+        "scope": "all",
+        "version": 1
+      },
+      "capabilities": [
+        "members:read",
+        "members:contact",
+        "members:write",
+        "members:export",
+        "applications:read",
+        "applications:write",
+        "applications:assign",
+        "memberships:read",
+        "memberships:write",
+        "points:read",
+        "points:adjust",
+        "sync:read",
+        "sync:retry",
+        "sync:configure",
+        "administrators:read",
+        "administrators:manage",
+        "roles:manage",
+        "invitations:manage",
+        "audit:read"
+      ],
+      "policyVersion": 2,
+      "csrf": "synthetic_csrf_only"
+    },
+    "members": {
+      "items": [
+        {
+          "id": "133dbcba-b33e-488b-a7f3-9a6eead35044",
+          "displayName": "S********",
+          "emailMasked": "s***@example.invalid",
+          "phoneMasked": "***-****-3333",
+          "status": "active",
+          "version": 1,
+          "createdAt": 1796256000000,
+          "updatedAt": 1796256000000
+        },
+        {
+          "id": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+          "displayName": "S********",
+          "emailMasked": "s***@example.invalid",
+          "phoneMasked": "***-****-4444",
+          "status": "active",
+          "version": 1,
+          "createdAt": 1796256000000,
+          "updatedAt": 1796256000000
+        },
+        {
+          "id": "53f0108f-af7d-4c6c-9e6a-093ba0c5701f",
+          "displayName": "S********",
+          "emailMasked": "s***@example.invalid",
+          "phoneMasked": "***-****-1111",
+          "status": "active",
+          "version": 1,
+          "createdAt": 1796256000000,
+          "updatedAt": 1796256000000
+        },
+        {
+          "id": "68b756e6-6d52-4a81-b7a8-590428450a3b",
+          "displayName": "S********",
+          "emailMasked": "",
+          "phoneMasked": "***-****-5555",
+          "status": "active",
+          "version": 1,
+          "createdAt": 1796256000000,
+          "updatedAt": 1796256000000
+        },
+        {
+          "id": "bbc11631-344a-42c2-ba4c-b85f0f990bd5",
+          "displayName": "S********",
+          "emailMasked": "s***@example.invalid",
+          "phoneMasked": "***-****-2222",
+          "status": "active",
+          "version": 1,
+          "createdAt": 1796256000000,
+          "updatedAt": 1796256000000
+        }
+      ],
+      "nextCursor": null
+    },
+    "memberDetail": {
+      "item": {
+        "id": "bbc11631-344a-42c2-ba4c-b85f0f990bd5",
+        "displayName": "S********",
+        "emailMasked": "s***@example.invalid",
+        "phoneMasked": "***-****-2222",
+        "status": "active",
+        "version": 1,
+        "createdAt": 1796256000000,
+        "updatedAt": 1796256000000
+      }
+    },
+    "roles": {
+      "items": [
+        {
+          "id": "super_admin",
+          "name": "총괄 관리자",
+          "scope": "all",
+          "status": "active",
+          "version": 1,
+          "isSystem": true,
+          "isSuperAdmin": true,
+          "capabilities": [
+            "administrators:manage",
+            "administrators:read",
+            "applications:assign",
+            "applications:read",
+            "applications:write",
+            "audit:read",
+            "invitations:manage",
+            "members:contact",
+            "members:export",
+            "members:read",
+            "members:write",
+            "memberships:read",
+            "memberships:write",
+            "points:adjust",
+            "points:read",
+            "roles:manage",
+            "sync:configure",
+            "sync:read",
+            "sync:retry"
+          ]
+        },
+        {
+          "id": "case_operator",
+          "name": "담당자",
+          "scope": "assigned",
+          "status": "active",
+          "version": 1,
+          "isSystem": false,
+          "isSuperAdmin": false,
+          "capabilities": [
+            "applications:read",
+            "applications:write",
+            "members:read",
+            "memberships:read"
+          ]
+        },
+        {
+          "id": "operations_manager",
+          "name": "운영 관리자",
+          "scope": "all",
+          "status": "active",
+          "version": 1,
+          "isSystem": false,
+          "isSuperAdmin": false,
+          "capabilities": [
+            "administrators:read",
+            "applications:assign",
+            "applications:read",
+            "applications:write",
+            "members:read",
+            "members:write",
+            "memberships:read",
+            "memberships:write",
+            "points:read",
+            "sync:read"
+          ]
+        },
+        {
+          "id": "role_9cc2e0c544a04ad4a8308112b5d620c4",
+          "name": "합성 담당 등급",
+          "scope": "assigned",
+          "status": "active",
+          "version": 1,
+          "isSystem": false,
+          "isSuperAdmin": false,
+          "capabilities": [
+            "applications:read",
+            "applications:write",
+            "members:read"
+          ]
+        },
+        {
+          "id": "viewer",
+          "name": "조회 전용",
+          "scope": "all",
+          "status": "active",
+          "version": 1,
+          "isSystem": false,
+          "isSuperAdmin": false,
+          "capabilities": [
+            "applications:read",
+            "members:read",
+            "memberships:read",
+            "points:read",
+            "sync:read"
+          ]
+        }
+      ],
+      "nextCursor": null
+    },
+    "administrators": {
+      "items": [
+        {
+          "id": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+          "memberId": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+          "displayName": "S********",
+          "roleId": "viewer",
+          "roleName": "조회 전용",
+          "isSuperAdmin": false,
+          "scope": "all",
+          "status": "active",
+          "version": 1
+        },
+        {
+          "id": "69669b50-6b38-4641-93f6-806cc9bf7de9",
+          "memberId": "bbc11631-344a-42c2-ba4c-b85f0f990bd5",
+          "displayName": "S********",
+          "roleId": "case_operator",
+          "roleName": "담당자",
+          "isSuperAdmin": false,
+          "scope": "assigned",
+          "status": "active",
+          "version": 1
+        },
+        {
+          "id": "92d77c24-84ac-4003-a192-b1c9b1b59458",
+          "memberId": "53f0108f-af7d-4c6c-9e6a-093ba0c5701f",
+          "displayName": "S********",
+          "roleId": "super_admin",
+          "roleName": "총괄 관리자",
+          "isSuperAdmin": true,
+          "scope": "all",
+          "status": "active",
+          "version": 1
+        },
+        {
+          "id": "aacae1ba-57d6-42b8-b05f-a5731c4d8462",
+          "memberId": "133dbcba-b33e-488b-a7f3-9a6eead35044",
+          "displayName": "S********",
+          "roleId": "viewer",
+          "roleName": "조회 전용",
+          "isSuperAdmin": false,
+          "scope": "all",
+          "status": "active",
+          "version": 1
+        }
+      ],
+      "nextCursor": null
+    },
+    "assignableAdministrators": {
+      "items": [
+        {
+          "id": "69669b50-6b38-4641-93f6-806cc9bf7de9",
+          "displayName": "S********",
+          "roleName": "담당자",
+          "status": "active"
+        },
+        {
+          "id": "92d77c24-84ac-4003-a192-b1c9b1b59458",
+          "displayName": "S********",
+          "roleName": "총괄 관리자",
+          "status": "active"
+        }
+      ],
+      "nextCursor": null
+    },
+    "invitations": {
+      "items": [
+        {
+          "id": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+          "roleId": "viewer",
+          "roleName": "조회 전용",
+          "scope": "all",
+          "status": "accepted",
+          "version": 2,
+          "policyVersion": 2,
+          "policyCurrent": true,
+          "intendedMemberId": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+          "intendedDisplayName": "S********",
+          "claimedMemberId": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+          "claimedDisplayName": "S********",
+          "createdAt": 1796256000000,
+          "expiresAt": 1796342400000,
+          "acceptedAt": 1796256000000
+        },
+        {
+          "id": "8adef607-5f4c-456c-90f5-def6076f9103",
+          "roleId": "case_operator",
+          "roleName": "담당자",
+          "scope": "assigned",
+          "status": "claimed_pending_identity_review",
+          "version": 2,
+          "policyVersion": 2,
+          "policyCurrent": true,
+          "intendedMemberId": null,
+          "intendedDisplayName": null,
+          "claimedMemberId": "68b756e6-6d52-4a81-b7a8-590428450a3b",
+          "claimedDisplayName": "S********",
+          "createdAt": 1796256000000,
+          "expiresAt": 1796342400000,
+          "acceptedAt": null
+        }
+      ],
+      "nextCursor": null
+    },
+    "audit": {
+      "items": [
+        {
+          "id": "05f461bb-8a3d-4bdd-bfb1-0cc1bfca06c8",
+          "action": "member.created",
+          "actorDisplayName": "S********",
+          "targetType": "member",
+          "targetId": "68b756e6-6d52-4a81-b7a8-590428450a3b",
+          "version": 1,
+          "details": {},
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "0dd3d3aa-4957-4cd7-80af-18228f95f3b3",
+          "action": "role.created",
+          "actorDisplayName": "S********",
+          "targetType": "role",
+          "targetId": "role_9cc2e0c544a04ad4a8308112b5d620c4",
+          "version": 1,
+          "details": {
+            "roleId": "role_9cc2e0c544a04ad4a8308112b5d620c4",
+            "permissionCount": 3
+          },
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+          "action": "invitation.claimed",
+          "actorDisplayName": "S********",
+          "targetType": "invitation",
+          "targetId": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+          "version": 2,
+          "details": {
+            "roleId": "viewer",
+            "status": "accepted"
+          },
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "2888cdfb-d2d5-418e-a8c2-6d9af38779d3",
+          "action": "administrator.assigned",
+          "actorDisplayName": "S********",
+          "targetType": "administrator",
+          "targetId": "69669b50-6b38-4641-93f6-806cc9bf7de9",
+          "version": 1,
+          "details": {
+            "roleId": "case_operator",
+            "status": "active",
+            "scope": "assigned"
+          },
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "35b69cf7-038b-47e6-909d-03f56a6754fe",
+          "action": "invitation.issued",
+          "actorDisplayName": "S********",
+          "targetType": "invitation",
+          "targetId": "16783259-0f6c-4c36-a7a5-2eb83a36c3da",
+          "version": 1,
+          "details": {
+            "roleId": "viewer",
+            "scope": "all"
+          },
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "40a8bb37-444b-49d1-896a-e4df7e4925cb",
+          "action": "member.created",
+          "actorDisplayName": "S********",
+          "targetType": "member",
+          "targetId": "133dbcba-b33e-488b-a7f3-9a6eead35044",
+          "version": 1,
+          "details": {},
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "584e149d-1fc1-4526-9c18-aff28483e0cb",
+          "action": "member.created",
+          "actorDisplayName": "S********",
+          "targetType": "member",
+          "targetId": "53f0108f-af7d-4c6c-9e6a-093ba0c5701f",
+          "version": 1,
+          "details": {},
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "689e62ce-42e1-4d69-a2b6-a9e89e16129d",
+          "action": "administrator.assigned",
+          "actorDisplayName": "S********",
+          "targetType": "administrator",
+          "targetId": "aacae1ba-57d6-42b8-b05f-a5731c4d8462",
+          "version": 1,
+          "details": {
+            "roleId": "viewer",
+            "status": "active",
+            "scope": "all"
+          },
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "6f0f763f-30a6-478a-bd96-1ee3285e23c9",
+          "action": "invitation.issued",
+          "actorDisplayName": "S********",
+          "targetType": "invitation",
+          "targetId": "8adef607-5f4c-456c-90f5-def6076f9103",
+          "version": 1,
+          "details": {
+            "roleId": "case_operator",
+            "scope": "assigned"
+          },
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "87cf4f25-db30-4d83-8e88-5888dcc900d6",
+          "action": "member.created",
+          "actorDisplayName": "S********",
+          "targetType": "member",
+          "targetId": "32aee0a4-6525-4666-ae3a-a5fc857e068b",
+          "version": 1,
+          "details": {},
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "8adef607-5f4c-456c-90f5-def6076f9103",
+          "action": "invitation.claimed",
+          "actorDisplayName": "S********",
+          "targetType": "invitation",
+          "targetId": "8adef607-5f4c-456c-90f5-def6076f9103",
+          "version": 2,
+          "details": {
+            "roleId": "case_operator",
+            "status": "claimed_pending_identity_review"
+          },
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "b80aeaf5-e01b-4dd9-ba46-2b55e9c1a063",
+          "action": "administrator.bootstrap",
+          "actorDisplayName": "S********",
+          "targetType": "administrator",
+          "targetId": "92d77c24-84ac-4003-a192-b1c9b1b59458",
+          "version": 1,
+          "details": {},
+          "createdAt": 1796256000000
+        },
+        {
+          "id": "ebd95a04-4742-40ae-8d8d-aba519740c82",
+          "action": "member.created",
+          "actorDisplayName": "S********",
+          "targetType": "member",
+          "targetId": "bbc11631-344a-42c2-ba4c-b85f0f990bd5",
+          "version": 1,
+          "details": {},
+          "createdAt": 1796256000000
+        }
+      ],
+      "nextCursor": null
+    }
+  }
+}
