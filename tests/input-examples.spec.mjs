@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { createLifeMock, mockAttemptId } from './life-api-mock.mjs';
+import { createLifeMock } from './life-api-mock.mjs';
 
 const localOrigin = 'http://127.0.0.1:4173';
 
@@ -27,19 +27,8 @@ const test = base.extend({
 
 async function openApplication(page, type) {
   await page.goto('/');
-  const entry = type === 'existing'
-    ? page.getByRole('button', { name: '이미 후원하고 있어요', exact: true })
-    : page.locator('#ways [data-action="apply"][data-type="' + type + '"]');
-  await entry.click();
+  await page.locator('#ways [data-action="apply"][data-type="' + type + '"]').click();
   await page.locator('.dialog [data-action="social"][data-provider="kakao"]').click();
-  if (type === 'existing') {
-    await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeVisible();
-    await page.goto('/?donation=' + mockAttemptId);
-    await expect(page.locator('.success-title')).toContainText('첫 후원금');
-    await page.locator('.dialog [data-action="home"]').click();
-    await page.getByRole('button', { name: '이미 후원하고 있어요', exact: true }).click();
-    await page.locator('.dialog [data-action="existing-apply"]').click();
-  }
   await expect(page.locator('#applicationForm')).toBeVisible();
 }
 
@@ -115,7 +104,7 @@ async function captureDialog(page, testInfo, name) {
   await testInfo.attach(name, { path: filename, contentType: 'image/png' });
 }
 
-for (const type of ['normal', 'donor', 'existing']) {
+for (const type of ['normal', 'donor']) {
   test(type + ' identity examples are blank, accessible and preserved after consent', async ({ page }, testInfo) => {
     await openApplication(page, type);
     const form = page.locator('#applicationForm');
@@ -224,4 +213,15 @@ test('mobile menu search returns to the menu without adding a fragment', async (
   await page.getByRole('button', { name: '닫기', exact: true }).click();
   await expect(page.locator('.dialog .mobile-menu-links')).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
+});
+
+test('legacy membership entry remains readable on narrow screens without collecting identity', async ({ page }, testInfo) => {
+  await page.goto('/?entry=existing');
+  await expect(page.locator('.dialog')).toContainText('현재 기획 중');
+  await expect(page.locator('#applicationForm')).toHaveCount(0);
+  await expect(page.locator('.dialog input')).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(await page.locator('.dialog').evaluate(dialog => dialog.scrollWidth-dialog.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(page.getByRole('button', { name: '기존 신청 내역', exact: true })).toBeVisible();
+  await captureDialog(page, testInfo, 'membership-planning-guidance');
 });

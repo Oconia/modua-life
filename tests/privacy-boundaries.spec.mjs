@@ -21,15 +21,8 @@ const marker = '합성검수A';
 const phone = '01000000000';
 async function openForm(page, mock, type = 'normal') {
   mock.authorized = true;
-  if (type === 'existing') mock.latestAttemptId = mockAttemptId;
-  await page.goto(type === 'existing' ? '/?donation='+mockAttemptId : '/');
-  if (type === 'existing') {
-    await expect(page.locator('.success-title')).toContainText('첫 후원금');
-    await page.getByRole('button', { name: '모두아 홈', exact: true }).click();
-    await page.getByRole('button', { name: '이미 후원하고 있어요', exact: true }).click();
-    await expect(page.locator('[data-action="existing-apply"]')).toBeEnabled();
-    await page.locator('[data-action="existing-apply"]').click();
-  } else await page.locator('#ways [data-action="apply"][data-type="normal"]').click();
+  await page.goto('/');
+  await page.locator('#ways [data-action="apply"][data-type="normal"]').click();
   await expect(page.locator('#applicationForm')).toBeVisible();
 }
 async function fillReview(page, type = 'normal') {
@@ -55,7 +48,7 @@ async function goBackToOldForm(page) {
   await expect(page.locator('#overlayRoot')).not.toContainText(marker);
 }
 
-for (const type of ['normal','existing']) {
+for (const type of ['normal']) {
   test(type + ' review retains input without pretending an application was saved', async ({ page, lifeMock }) => {
     await openForm(page, lifeMock, type);
     const form = page.locator('#applicationForm');
@@ -191,5 +184,17 @@ test('a delayed previous-member payment lookup cannot replace the current member
     await historyHasNoContactData(page);
   } finally { release(); }
   expect(lifeMock.memberPublicId).not.toBe(mockMemberId);
+  expect(lifeMock.checkoutCalls).toHaveLength(0);
+});
+
+test('saved membership continuation becomes guidance without new identity collection', async ({ page, lifeMock }) => {
+  lifeMock.authorized=true;
+  await page.addInitScript(() => sessionStorage.setItem('modua.life.continue', JSON.stringify({kind:'apply',type:'existing'})));
+  await page.goto('/?lifeReturn=login');
+  await expect(page.locator('.dialog')).toContainText('현재 기획 중');
+  await expect(page.locator('#applicationForm')).toHaveCount(0);
+  await expect(page.locator('.dialog input')).toHaveCount(0);
+  await historyHasNoContactData(page);
+  expect(lifeMock.applicationCalls).toHaveLength(0);
   expect(lifeMock.checkoutCalls).toHaveLength(0);
 });

@@ -42,7 +42,6 @@
     };
     return '<svg viewBox="0 0 40 40" aria-hidden="true">' + shapes[name] + '</svg>';
   };
-  const mapArrow = '<span class="map-arrow" aria-hidden="true"><svg viewBox="0 0 36 20"><path d="M2 10h30m-7-7 7 7-7 7"/></svg></span>';
   const serviceMap = key => {
     if (key === 'points') return `<figure class="service-map points-map" aria-label="상조 납부에서 단체 후원까지">
       <figcaption><span class="map-kicker">일반 상조 가입자</span><strong>나의 준비가 나눔이 되는 과정.</strong></figcaption>
@@ -61,21 +60,9 @@
         <div class="normal-benefit normal-benefit-points"><span class="map-symbol">${mapIcon('points')}</span><span class="map-mini">누군가를 응원하는</span><strong>후원 포인트</strong><span>납부 다음 달 · 같은 금액<br>1년간 제공</span><div class="benefit-destination">모두아 앱에서<br><b>단체 후원</b></div></div>
       </div>
     </figure>`;
-    if (key === 'membership') return `<figure class="service-map membership-map" aria-label="정기후원과 재단이 제공하는 상조 멤버십">
-      <figcaption><span class="map-kicker">모두의기부 정기후원</span><strong>후원은 내가, 돌봄은 재단이.</strong></figcaption>
-      <div class="donation-route">
-        <div class="donation-route-node"><span class="map-symbol">${mapIcon('heart')}</span><span class="map-mini">나의 정기후원</span><strong>월 3만원<span>이상</span></strong></div>
-        ${mapArrow}
-        <div class="donation-route-node"><span class="map-symbol">${mapIcon('people')}</span><strong>모두의기부</strong><span>매월 이어가는 나눔</span></div>
-      </div>
-      <div class="membership-connection"><span>월 3만원 이상 후원자에게</span></div>
-      <div class="foundation-route">
-        <div class="foundation-route-node"><span class="map-symbol">${mapIcon('foundation')}</span><span class="map-mini">재단</span><strong>상조 비용 부담</strong></div>
-        ${mapArrow}
-        <div class="foundation-route-node"><span class="map-symbol">${mapIcon('shield')}</span><span class="map-mini">후원자</span><strong>상조 멤버십</strong></div>
-      </div>
-      <div class="membership-contract">재단이 법인 단체계약으로 상조에 가입합니다.</div>
-      <div class="map-rule membership-end"><strong>후원 종료 <span aria-hidden="true">=</span> 상조 혜택 종료</strong></div>
+    if (key === 'membership') return `<figure class="service-map membership-map" aria-label="재단 정기후원 안내">
+      <figcaption><span class="map-kicker">모두의기부 정기후원</span><strong>꾸준한 마음을, 재단의 활동에.</strong></figcaption>
+      <div class="donation-route"><div class="donation-route-node"><span class="map-symbol">${mapIcon('heart')}</span><span class="map-mini">매월의 나눔</span><strong>월 3만원<span>부터</span></strong></div><div class="donation-route-node"><span class="map-symbol">${mapIcon('foundation')}</span><strong>재단 정기후원</strong><span>상조 가입 여부와 관계없이 참여</span></div></div>
     </figure>`;
     return '';
   };
@@ -96,15 +83,12 @@
     ['사용처', '모두아 앱에서 단체 후원'],
     ['월 18,000원 납부 시', '익월 18,000P · 같은 금액으로 12회 정상 납부 시 총 216,000P']
   ];
-  const membershipRows = [
-    ['참여', '모두의기부 월 30,000원 이상 정기후원'],
+  const donationRows = [
+    ['참여', '월 30,000원 이상 정기후원'],
     ['기부금 수령', '재단법인 글로벌청년창업가재단'],
-    ['상조 혜택', '재단이 후원자 멤버십으로 상조 서비스 제공'],
-    ['상조 비용 부담', '재단'],
-    ['신청', '정기후원 자격 확인 후 상조 멤버십 신청'],
-    ['상조 가입', '재단이 소노아임레디와 법인 단체계약으로 가입'],
-    ['유지 조건', '정기후원 유지'],
-    ['후원 종료 시', '상조 멤버십 혜택도 종료']
+    ['후원 방식', '신용·체크카드'],
+    ['매월 후원일', 'GEF 기본 청구일'],
+    ['상조 가입', '가입 여부와 관계없이 후원 가능']
   ];
   const conversions = [
     ['상조(장례)', '전문 의전'],
@@ -129,7 +113,7 @@
       scene('funeral-flowers', Array.from(groups).slice(0, 3).map(entry => group(entry[0], entry[1])).join('')) +
       '<div class="catalog-spec-grid">' + Array.from(groups).slice(3).map(entry => group(entry[0], entry[1])).join('') + '</div>' +
       note('제공 상품 및 서비스는 약관과 제휴사 운영 기준에 따라 일부 변경될 수 있습니다.') +
-      note('후원자 멤버십의 제공 범위는 가입 안내에서 확인해 주세요.');
+      note('이 페이지의 서비스는 SONO 450 일반 상조 상품 기준입니다.');
   }
 
   function health() {
@@ -156,7 +140,7 @@
         ['서비스 신청', '증상 분석 후 신청']
       ]) +
       note('건강검진·백신·해외 중입자치료는 제휴 우대 서비스입니다. 검사비·접종비·치료비 전액 지원을 의미하지 않습니다.') +
-      note('후원자 멤버십의 헬스케어 제공 여부와 범위는 가입 안내에서 확인해 주세요.');
+      note('이 페이지의 헬스케어는 SONO 450 일반 상조 상품 기준입니다.');
   }
 
   function life() {
@@ -165,7 +149,7 @@
         '가입 이후 원하는 시점에 전환할 수 있으며, 상품과 선택 내용에 따라 추가금이 발생할 수 있습니다.')) +
       scene('resort', group('가입 고객 전용 혜택', lifestyle,
         '제휴사 운영 기준에 따라 이용 조건이 달라질 수 있습니다.')) +
-      note('후원자 멤버십의 전환 서비스·생활 혜택 제공 범위는 가입 안내에서 확인해 주세요.');
+      note('이 페이지의 전환·생활 혜택은 SONO 450 일반 상조 상품 기준입니다.');
   }
 
   function cards() {
@@ -187,7 +171,7 @@
         ['가입 연령', '만 19세 이상'],
         ['본인 확인', '본인 명의 휴대폰 또는 본인 명의 카드 소지자'],
         ['가입 희망 구좌', '1구좌 · 2구좌 · 3구좌'],
-        ['계약 진행', '온라인 가입 신청 후 본사 콜센터를 통해 진행']
+        ['계약 진행', '상담 신청 후 에이앤젯드림 계약담당자가 전화 안내·녹취·전자청약 진행']
       ])) +
       group('상조 납입금 환급', [
         ['만기 해약 요청 시', '납입금 100% 전액 환급'],
@@ -196,8 +180,8 @@
         ['환급 시기', '상품 약관과 청약철회·계약해제 유형별 기준에 따름']
       ], '상조 상품의 납입금에 관한 환급 기준입니다. 모두의기부 정기후원금의 환급을 의미하지 않습니다.') +
       group('일반 가입자 후원 포인트', pointRows) +
-      group('정기후원자 상조 멤버십', membershipRows,
-        '정기후원과 상조 멤버십 신청은 별도입니다. 멤버십 제공 범위는 가입 안내에서 확인해 주세요.') +
+      group('재단 정기후원', donationRows,
+        '상조 가입과 정기후원은 별개로 신청할 수 있습니다.') +
       group('중요정보 고시', [
         ['재무 수치 기준', '2025년 12월 말'],
         ['총 고객 환급 의무액', '1,129,868,124천원'],
@@ -230,20 +214,20 @@
           scenePhoto('family') +
           serviceMap('normal') +
           group('일반 상조 가입', priceRows) + group('납입 다음 달, 후원 포인트', pointRows) +
-          '<p>SNS 회원가입 후 가입을 신청하면 본사 콜센터에서 연락해 계약을 진행합니다.</p>' +
+          '<p>가입 상담을 신청하면 담당자가 내용을 확인해 에이앤젯드림 계약담당자에게 전달합니다. 계약담당자가 전화로 상품 설명·녹취·전자청약을 진행합니다.</p>' +
           note('장례·헬스케어·전환 서비스와 납입·환급 조건은 상품 안내에서 확인해 주세요.'),
-        actionType: 'normal', actionLabel: '일반 상조 가입'
+        actionType: 'normal', actionLabel: '가입 상담 신청'
       },
       membership: {
         title: '매월 이어지는 마음, 함께하는 일상.',
         kicker: '모두의기부 정기후원',
         asset: '/assets/story-earth.webp',
-        body: '<p>지속적인 나눔으로 모두의기부와 함께해 주세요. 재단이 월 3만원 이상 정기후원자에게 상조 멤버십을 제공합니다.</p>' +
+        body: '<p>상조 가입 여부와 관계없이, 꾸준한 나눔으로 재단의 활동에 함께해 주세요. 후원금은 재단법인 글로벌청년창업가재단에 기부됩니다.</p>' +
           scenePhoto('donation') +
           serviceMap('membership') +
-          group('후원자 멤버십', membershipRows) +
-          '<p>이미 월 3만원 이상 정기후원 중이라면 기존 후원 내역을 확인한 뒤 신청할 수 있습니다. 상조 신청 없이 정기후원만 이어갈 수도 있습니다.</p>' +
-          note('후원 종료 시 상조 멤버십 혜택도 종료됩니다. 멤버십 제공 범위는 가입 안내에서 확인해 주세요.'),
+          group('재단 정기후원', donationRows) +
+          '<p>이미 후원 중이라면 재단 담당자가 GCA 결제 기록을 기준으로 후원 내역을 확인합니다. 기존 후원 확인을 위해 새 결제를 진행할 필요는 없습니다.</p>' +
+          note('후원자 멤버십은 현재 기획 중입니다. 제공 서비스와 이용 조건은 확정 후 별도로 안내합니다.'),
         actionType: 'donor', actionLabel: '정기후원 시작하기'
       },
       points: {
@@ -267,14 +251,14 @@
         kicker: 'GC CARE',
         asset: '/assets/care-health.webp',
         body: health(),
-        actionType: 'normal', actionLabel: '일반 상조 가입'
+        actionType: 'normal', actionLabel: '가입 상담 신청'
       },
       farewell: {
         title: '가족에게 집중할 수 있도록.',
         kicker: '장례 서비스',
         asset: '/assets/care-farewell.webp',
         body: funeral(),
-        actionType: 'normal', actionLabel: '일반 상조 가입'
+        actionType: 'normal', actionLabel: '가입 상담 신청'
       },
       resort: {
         title: '일상에, 잠깐의 쉼을.',
@@ -286,50 +270,50 @@
             ['레저', '오션월드·비발디파크 우대']
           ]) +
           group('함께 누리는 혜택', [['소노아임레디몰', 'PC와 모바일에서 이용']])) +
-          note('이용 조건은 제휴사 운영 기준을 따릅니다. 후원자 멤버십의 제공 범위는 가입 안내에서 확인해 주세요.'),
-        actionType: 'normal', actionLabel: '일반 상조 가입'
+          note('이용 조건은 가입 상품과 제휴사 운영 기준을 따릅니다.'),
+        actionType: 'normal', actionLabel: '가입 상담 신청'
       },
       cruise: {
         title: '다음 여행은, 조금 더 멀리.',
         kicker: '하이브리드 전환 서비스',
         asset: '/assets/life-cruise.webp',
         body: life(),
-        actionType: 'normal', actionLabel: '일반 상조 가입'
+        actionType: 'normal', actionLabel: '가입 상담 신청'
       },
       benefits: {
         title: '내 일상에 맞는 혜택.',
         kicker: 'LIFE BENEFITS',
         asset: '',
         body: life() + cards(),
-        actionType: 'normal', actionLabel: '일반 상조 가입'
+        actionType: 'normal', actionLabel: '가입 상담 신청'
       }
     };
     const editorial = (window.HeroStories || []).find(s => s.key === key);
     if (editorial) {
       const donor = editorial.type === 'donor';
-      const details = donor ? group('후원자 멤버십', membershipRows) :
+      const details = donor ? group('재단 정기후원', donationRows) :
         (editorial.map === 'normal' ? group('SONO 450', priceRows) : '') + group('후원 포인트', pointRows);
       return {title: editorial.title, kicker: editorial.label, asset: editorial.asset,
         body: '<p>' + editorial.paragraph + '</p>' + serviceMap(editorial.map) + details +
-          '<button class="text-btn underlined" data-action="detail" data-story="' + (donor ? 'membership' : 'normal') + '">' + (donor ? '후원자 멤버십 전체 보기' : 'SONO 450 상품 전체 보기') + '</button>',
+          '<button class="text-btn underlined" data-action="detail" data-story="' + (donor ? 'membership' : 'normal') + '">' + (donor ? '정기후원 자세히 보기' : 'SONO 450 상품 전체 보기') + '</button>',
         actionType: editorial.type, actionLabel: editorial.actionLabel};
     }
     return entries[key] || entries.normal;
   }
 
   const faq = [
-    { q: '일반 상조 가입과 정기후원 멤버십은 어떻게 다른가요?', a: '일반 가입자는 월 상조부금을 직접 납부하고, 다음 달에 납입액과 같은 후원 포인트를 1년간 제공받습니다. 월 3만원 이상 정기후원자는 모두의기부를 후원하며, 재단이 상조 비용을 부담하는 멤버십을 신청할 수 있습니다.' },
+    { q: '상조 가입 없이 정기후원만 할 수 있나요?', a: '네. 일반 상조 가입 상담과 재단 정기후원은 별개의 신청입니다. 상조 가입 여부와 관계없이 월 30,000원부터 정기후원에 참여할 수 있습니다.' },
     { q: '일반 상조의 납입금은 얼마인가요?', a: 'SONO 450은 월 18,000원씩 250회 납부하며, 총 상품가는 4,500,000원입니다.' },
     { q: '후원 포인트는 언제, 얼마나 받나요?', a: '매월 상조부금 납부를 확인해 다음 달에 납입금액과 같은 포인트를 1년간 지급합니다. 월 18,000원 납부 시 익월 18,000P이며, 같은 금액으로 12회 정상 납부하면 총 216,000P입니다.' },
     { q: '포인트는 어디에 사용할 수 있나요?', a: '모두아 앱에서 후원하고 싶은 단체를 선택해 사용할 수 있습니다. 포인트 잔액과 지급·사용 내역도 확인할 수 있습니다.' },
-    { q: '온라인에서 신청하면 바로 계약이 완료되나요?', a: '일반 상조는 가입 신청 후 본사 콜센터의 안내를 거쳐 가입자가 소노아임레디와 계약합니다. 정기후원은 재단에 기부하는 것이며, 후원자 상조 멤버십은 재단의 법인 단체계약으로 제공됩니다.' },
-    { q: '정기후원은 얼마부터 상조 멤버십을 신청할 수 있나요?', a: '모두의기부에 월 30,000원 이상 정기후원하는 분이 대상입니다. 후원이 중심이며, 재단이 후원자 멤버십 혜택으로 상조 서비스를 제공합니다.' },
-    { q: '후원자 멤버십의 상조 비용은 누가 부담하나요?', a: '재단에 기부한 후원자를 대상으로 재단이 법인 단체계약으로 상조에 가입하고 비용을 부담합니다. 상조 멤버십의 이용 대상과 제공 범위는 가입 안내에서 확인해 주세요.' },
-    { q: '후원을 종료하면 상조 혜택은 어떻게 되나요?', a: '정기후원이 종료되면 상조 멤버십 혜택도 종료됩니다.' },
-    { q: '이미 정기후원 중이어도 신청할 수 있나요?', a: '월 3만원 이상 정기후원 자격을 확인한 뒤 멤버십을 신청할 수 있습니다. 조건을 충족한 기존 후원자에게 새로운 정기후원 결제를 요구하지 않습니다. 상조 신청 없이 후원만 이어가는 것도 가능합니다.' },
-    { q: '헬스케어는 언제부터 이용하나요?', a: '일반 상품은 6회 납부 후 익월부터 24개월간 제공되며, 본인과 직계가족 중 지정 1인이 대상입니다. 정상 납입 시 제공되고 중도해약·미납 시 변경 또는 종료될 수 있습니다. 후원자 멤버십의 적용 여부는 가입 안내에서 확인해 주세요.' },
+    { q: '상담을 신청하면 어떻게 진행되나요?', a: '모두아 상조 담당자가 신청 내용을 확인해 에이앤젯드림 계약담당자에게 전달합니다. 계약담당자가 고객에게 전화해 상품 설명·녹취·전자청약을 진행하며, 상담 신청만으로 계약이 완료되지는 않습니다.' },
+    { q: '정기후원은 얼마부터 가능한가요?', a: '월 30,000원부터 신용·체크카드로 후원할 수 있습니다. 첫 후원금 결제 후 GEF 기본 청구일에 매월 결제됩니다.' },
+    { q: '후원금은 어디로 전달되나요?', a: '정기후원금은 재단법인 글로벌청년창업가재단에 기부됩니다. 상조 가입이나 멤버십 신청을 함께 진행할 필요는 없습니다.' },
+    { q: '후원자 멤버십은 어떻게 이용하나요?', a: '재단 후원자를 위한 여러 멤버십 서비스 중 상조 멤버십은 현재 기획 중입니다. 제공 서비스와 이용 조건은 확정 후 별도로 안내합니다.' },
+    { q: '기존 후원 내역은 어떻게 확인하나요?', a: '재단 담당자가 GCA 결제 기록을 기준으로 정상 후원 여부를 확인합니다. 내역 확인을 위해 새 정기후원 결제를 진행하지 않아도 됩니다.' },
+    { q: '헬스케어는 언제부터 이용하나요?', a: '일반 상품은 6회 납부 후 익월부터 24개월간 제공되며, 본인과 직계가족 중 지정 1인이 대상입니다. 정상 납입 시 제공되고 중도해약·미납 시 변경 또는 종료될 수 있습니다.' },
     { q: '해약 시 환급은 어떻게 되나요?', a: '일반 상조 상품은 중도해약 시 0~85%, 만기 해약 요청 시 납입금 100%를 환급합니다. 상세 기준은 상조서비스 약관을 확인해 주세요. 환급 기산점은 청약철회·계약해제 유형에 따라 다릅니다. 이는 정기후원금의 환급 조건이 아닙니다.' },
-    { q: '장례 외 다른 서비스로 전환할 수 있나요?', a: '해외여행·크루즈·골프·어학연수 등의 서비스로 전환할 수 있습니다. 상품과 선택 내용에 따라 추가금이 발생할 수 있으며, 후원자 멤버십의 전환 서비스 제공 범위는 가입 안내에서 확인해 주세요.' }
+    { q: '장례 외 다른 서비스로 전환할 수 있나요?', a: '해외여행·크루즈·골프·어학연수 등의 서비스로 전환할 수 있습니다. 상품과 선택 내용에 따라 추가금이 발생할 수 있으므로 가입 상품의 이용 조건을 확인해 주세요.' }
   ];
 
   window.Catalog = Object.freeze({ html, story, faq });

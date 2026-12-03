@@ -13,7 +13,7 @@ window.HeroStories = Object.freeze([
     "paragraph": "함께하는 일상을 오래 아끼는 마음으로, 가족을 위한 준비를 시작하세요. SONO 450은 전문 장례 인력과 의전용품, 차량을 함께 준비하는 상조 상품입니다.",
     "title": "가족을 생각하는 나만의 준비.",
     "asset": "/assets/hero-family-preparation.webp",
-    "actionLabel": "일반 상조 가입",
+    "actionLabel": "가입 상담 신청",
     "shareTitle": "가족을 생각하는 나만의 준비. | 모두아 상조",
     "shareDescription": "월 18,000원으로 준비하는 SONO 450. 월 18,000원 × 250회 · 총 4,500,000원"
   },
@@ -30,7 +30,7 @@ window.HeroStories = Object.freeze([
     "paragraph": "일반 상조의 매월 부금을 납부하면, 납부 확인 후 다음 달에 같은 금액의 후원 포인트를 받습니다. 월 18,000원을 납부했다면 익월 18,000P. 1년간 이어지는 포인트로 모두아 앱에서 단체를 응원하세요.",
     "title": "이번 달의 준비, 다음 달의 나눔.",
     "asset": "/assets/hero-next-month-points.webp",
-    "actionLabel": "일반 상조 가입",
+    "actionLabel": "가입 상담 신청",
     "shareTitle": "이번 달의 준비, 다음 달의 나눔. | 모두아 상조",
     "shareDescription": "납입액과 같은 후원 포인트를 받아요. 납부 확인 후 익월 지급 · 1년간"
   },
@@ -47,7 +47,7 @@ window.HeroStories = Object.freeze([
     "paragraph": "마음이 가는 단체를 직접 선택해 주세요. 일반 상조 납부 다음 달 받은 후원 포인트를 모두아 앱에서 단체 후원에 사용할 수 있습니다. 나의 준비에, 내가 선택한 나눔을 더합니다.",
     "title": "내 마음이 닿는 단체를 응원해요.",
     "asset": "/assets/hero-choose-a-cause.webp",
-    "actionLabel": "일반 상조 가입",
+    "actionLabel": "가입 상담 신청",
     "shareTitle": "내 마음이 닿는 단체를 응원해요. | 모두아 상조",
     "shareDescription": "모두아 앱에서 후원 포인트로 함께하세요. 월 납입액과 동일한 포인트 · 1년간 제공"
   },
@@ -58,32 +58,32 @@ window.HeroStories = Object.freeze([
     "label": "꾸준히 이어가는 후원",
     "headline": "작은 마음도,<br>매월이면 달라요.",
     "description": "모두의기부로 꾸준한 후원을 시작해요.",
-    "fine": "월 3만원 이상 정기후원자 상조 멤버십<br>후원 종료 시 상조 혜택 종료",
+    "fine": "월 3만원 이상 · 재단 정기후원",
     "map": "membership",
     "alt": "밝은 동네 도서관에서 함께 책을 정리하는 청년들",
-    "paragraph": "한 번의 관심을 매월 이어지는 후원으로 바꿔 보세요. 모두의기부 정기후원은 재단에 기부하는 참여입니다. 재단은 월 3만원 이상 정기후원자를 위한 멤버십으로 상조 서비스를 제공합니다.",
+    "paragraph": "한 번의 관심을 매월 이어지는 후원으로 바꿔 보세요. 후원금은 재단법인 글로벌청년창업가재단에 기부되며, 상조 가입 여부와 관계없이 참여할 수 있습니다.",
     "title": "작은 마음도, 매월이면 달라요.",
     "asset": "/assets/hero-steady-giving.webp",
     "actionLabel": "정기후원 시작하기",
     "shareTitle": "작은 마음도, 매월이면 달라요. | 모두의기부 정기후원",
-    "shareDescription": "모두의기부로 꾸준한 후원을 시작해요. 월 3만원 이상 정기후원자 상조 멤버십 · 후원 종료 시 상조 혜택 종료"
+    "shareDescription": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다."
   },
   {
     "key": "foundation-care",
     "type": "donor",
     "kicker": "GIVE WITH CARE",
-    "label": "재단이 함께하는 돌봄",
-    "headline": "나누는 당신 곁에,<br>재단의 돌봄.",
-    "description": "후원자를 위한 상조 멤버십,<br>비용은 재단이 부담해요.",
-    "fine": "월 3만원 이상 정기후원자 상조 멤버십<br>후원 종료 시 상조 혜택 종료",
+    "label": "재단과 함께하는 나눔",
+    "headline": "나누는 마음이,<br>더 멀리 닿도록.",
+    "description": "매월의 후원으로<br>재단의 활동에 함께해요.",
+    "fine": "월 3만원 이상 · 재단 정기후원",
     "map": "membership",
     "alt": "따뜻한 거실에서 손을 잡고 이야기를 나누는 성인 딸과 어머니",
-    "paragraph": "나누는 마음이 이어지는 동안, 재단도 후원자의 곁에 함께합니다. 월 3만원 이상 정기후원자는 상조 멤버십을 신청할 수 있으며, 재단이 법인 단체계약으로 가입하고 상조 비용을 부담합니다.",
-    "title": "나누는 당신 곁에, 재단의 돌봄.",
+    "paragraph": "꾸준한 후원으로 재단의 활동을 함께 이어갑니다. 정기후원은 상조 가입과 별개이며, 후원금은 재단법인 글로벌청년창업가재단에 기부됩니다.",
+    "title": "나누는 마음이, 더 멀리 닿도록.",
     "asset": "/assets/hero-foundation-care.webp",
     "actionLabel": "정기후원 시작하기",
-    "shareTitle": "나누는 당신 곁에, 재단의 돌봄. | 모두의기부 정기후원",
-    "shareDescription": "후원자를 위한 상조 멤버십, 비용은 재단이 부담해요. 월 3만원 이상 정기후원자 상조 멤버십 · 후원 종료 시 상조 혜택 종료"
+    "shareTitle": "나누는 마음이, 더 멀리 닿도록. | 모두의기부 정기후원",
+    "shareDescription": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다."
   },
   {
     "key": "good-keeps-going",
@@ -91,15 +91,15 @@ window.HeroStories = Object.freeze([
     "kicker": "KEEP GOOD GOING",
     "label": "계속되는 좋은 일",
     "headline": "좋은 일은,<br>계속될 때 더 크게.",
-    "description": "후원이 이어지는 동안, 돌봄도 함께합니다.",
-    "fine": "월 3만원 이상 정기후원자 상조 멤버십<br>후원 종료 시 상조 혜택 종료",
+    "description": "매월의 후원으로 좋은 일을 이어가요.",
+    "fine": "월 3만원 이상 · 재단 정기후원",
     "map": "membership",
     "alt": "해변에서 쓰레기를 주우며 함께 웃는 청년 봉사자들",
-    "paragraph": "좋은 마음을 일상의 한 부분으로 만들어 보세요. 매월 이어지는 모두의기부 정기후원에 재단의 상조 멤버십이 함께합니다. 월 3만원 이상 후원 자격을 확인하고 멤버십을 신청할 수 있으며, 후원을 종료하면 상조 혜택도 종료됩니다.",
+    "paragraph": "좋은 마음을 일상의 한 부분으로 만들어 보세요. 상조에 가입하지 않아도 정기후원에 참여할 수 있습니다. 매월 이어지는 나눔으로 재단의 활동에 함께해 주세요.",
     "title": "좋은 일은, 계속될 때 더 크게.",
     "asset": "/assets/hero-good-keeps-going.webp",
     "actionLabel": "정기후원 시작하기",
     "shareTitle": "좋은 일은, 계속될 때 더 크게. | 모두의기부 정기후원",
-    "shareDescription": "후원이 이어지는 동안, 돌봄도 함께합니다. 월 3만원 이상 정기후원자 상조 멤버십 · 후원 종료 시 상조 혜택 종료"
+    "shareDescription": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다."
   }
 ]);

@@ -6,7 +6,7 @@ const record = value => value !== null && typeof value === 'object' && !Array.is
 const id = value => typeof value === 'string' && UUID.test(value);
 const clean = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, 500) : '';
 class ServiceError extends Error {
-  constructor(status, code, message) { super(clean(message)); this.name='ModuaLifeServiceError'; this.status=Number.isInteger(status)?status:0; this.code=typeof code==='string'&&/^[a-z0-9_.-]{1,80}$/i.test(code)?code:'API_ERROR'; }
+  constructor(status, code, message, requiredVersion) { super(clean(message)); this.name='ModuaLifeServiceError'; this.status=Number.isInteger(status)?status:0; this.code=typeof code==='string'&&/^[a-z0-9_.-]{1,80}$/i.test(code)?code:'API_ERROR'; if(this.status===409&&this.code==='CONSENT_POLICY_UPDATED'&&['2026-12-01.2','2026-12-03.1'].includes(requiredVersion))this.requiredVersion=requiredVersion; }
 }
 const invalid = code => new ServiceError(0,code||'INVALID_RESPONSE');
 function origin() {
@@ -30,7 +30,7 @@ async function request(path,method='GET',body) {
     const response=await fetch(apiOrigin+path,{method,credentials:'include',mode:'cors',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal,headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:serialized})});
     let payload=null;
     if(/^application\/(?:[a-z0-9.-]+\+)?json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')){const raw=await response.text();if(raw.length<=524288)try{payload=JSON.parse(raw);}catch{}}
-    if(!response.ok){const detail=record(payload?.error)?payload.error:payload;const error=new ServiceError(response.status,detail?.code||'HTTP_ERROR',detail?.message);if([401,403].includes(response.status))window.dispatchEvent(new CustomEvent('modua-life-access-denied',{detail:{status:response.status}}));throw error;}
+    if(!response.ok){const detail=record(payload?.error)?payload.error:payload;const error=new ServiceError(response.status,detail?.code||'HTTP_ERROR',detail?.message,detail?.requiredVersion??payload?.requiredVersion);if([401,403].includes(response.status))window.dispatchEvent(new CustomEvent('modua-life-access-denied',{detail:{status:response.status}}));throw error;}
     if(!record(payload))throw invalid();
     return payload;
   } catch(error){if(error instanceof ServiceError)throw error;throw invalid(controller.signal.aborted?'REQUEST_TIMEOUT':'NETWORK_ERROR');}

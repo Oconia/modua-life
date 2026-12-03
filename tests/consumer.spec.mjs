@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { createLifeMock, mockAttemptId } from './life-api-mock.mjs';
+import { createLifeMock } from './life-api-mock.mjs';
 
 const localOrigin = 'http://127.0.0.1:4173';
 const publicOrigin = 'https://life.modua.co.kr';
@@ -58,19 +58,8 @@ async function capture(page, testInfo, name, fullPage = false) {
 
 async function openApplication(page, type) {
   await page.goto('/');
-  const entry = type === 'existing'
-    ? page.getByRole('button', { name: '이미 후원하고 있어요', exact: true })
-    : page.locator('#ways [data-action="apply"][data-type="' + type + '"]');
-  await entry.click();
+  await page.locator('#ways [data-action="apply"][data-type="' + type + '"]').click();
   await page.locator('.dialog [data-action="social"][data-provider="kakao"]').click();
-  if (type === 'existing') {
-    await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeVisible();
-    await page.goto('/?donation=' + mockAttemptId);
-    await expect(page.locator('.success-title')).toContainText('첫 후원금');
-    await page.locator('.dialog [data-action="home"]').click();
-    await page.getByRole('button', { name: '이미 후원하고 있어요', exact: true }).click();
-    await page.locator('.dialog [data-action="existing-apply"]').click();
-  }
   await expect(page.locator('#applicationForm')).toBeVisible();
 }
 
@@ -265,7 +254,7 @@ test('normal application keeps identity, units and consent choices', async ({ pa
   await capture(page, testInfo, 'normal-review');
   await expect(page.locator('.dialog [data-action="save-request"]')).toHaveCount(0);
   await expect(page.locator('.dialog [data-action="submit-application"]')).toBeVisible();
-  await expect(page.locator('.dialog')).toContainText('가입 계약과 멤버십 개시는 접수 후 별도로 확정됩니다.');
+  await expect(page.locator('.dialog')).toContainText('상담 신청만으로 상조 계약이 완료되지는 않습니다.');
 });
 
 test('donor application preserves custom amount and payment selections', async ({ page }, testInfo) => {
@@ -295,6 +284,8 @@ test('donor application preserves custom amount and payment selections', async (
   for (const name of ['donationAgree', 'transferAgree']) await form.locator('[name="' + name + '"]').check();
   await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();
   await expect(page.locator('.dialog .form-summary')).toContainText('35,000원');
+  await expect(page.locator('.dialog .form-summary')).not.toContainText(/단체계약|상조 비용|멤버십/);
+  await expect(page.locator('.dialog')).toContainText('상조 가입과 별개로 진행됩니다.');
   await expect(page.locator('.dialog .form-summary')).toContainText('신용·체크카드');
   await expect(page.locator('.dialog .form-summary')).not.toContainText('계좌 자동이체');
   await expect(page.locator('.dialog .form-summary')).toContainText('GEF 기본 청구일');
@@ -304,30 +295,25 @@ test('donor application preserves custom amount and payment selections', async (
   await expect(page.locator('.success-title')).toContainText('결제 결과 확인 중');
   await page.locator('.dialog [data-action="account"]').click();
   await page.locator('.dialog [data-action="eligibility"]').click();
-  await expect(page.locator('.dialog [data-action="existing-apply"]')).toBeEnabled();
-  await expect(page.locator('.dialog [data-action="existing-apply"]')).toHaveText('후원 내역 확인 요청');
-  await expect(page.locator('.dialog')).toContainText('후원 내역 확인 전');
+  await expect(page.locator('.dialog [data-action="existing-apply"]')).toHaveCount(0);
+  await expect(page.locator('.dialog')).toContainText('현재 기획 중');
 });
 
-test('existing donors keep membership consent without a duplicate donation form', async ({ page }, testInfo) => {
-  await openApplication(page, 'existing');
-  await fillSyntheticIdentity(page);
-  const form = page.locator('#applicationForm');
-  await expect(form.locator('[name="customAmount"]')).toHaveCount(0);
-  await expect(form.locator('[name="payment"]')).toHaveCount(0);
-  await form.locator('[name="endAgree"]').check();
-  await form.locator('[data-legal="membership"]').click();
-  await expect(page.locator('.dialog')).toContainText('멤버십 이용기준');
+test('existing donors see planning guidance without a new membership form', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '이미 후원하고 있어요', exact: true }).click();
+  await expect(page.locator('.dialog')).toContainText('현재 기획 중');
+  await expect(page.locator('.dialog')).toContainText('GCA 결제 기록');
+  await expect(page.locator('#applicationForm')).toHaveCount(0);
+  await expect(page.locator('.dialog [data-action="existing-apply"]')).toHaveCount(0);
+  await expect(page.locator('.dialog [data-action="save-request"]')).toHaveCount(0);
   await noHorizontalOverflow(page);
-  await returnFromConsent(page);
-  await expect(form.locator('[name="endAgree"]')).toBeChecked();
-  await form.locator('[name="endAgree"]').uncheck();
-  await form.locator('[data-legal="membership"]').click();
-  await returnFromConsent(page);
-  await expect(form.locator('[name="endAgree"]')).not.toBeChecked();
-  await expect(form.locator('[name="name"]')).toHaveValue('화면검증');
-  await noHorizontalOverflow(page);
-  await capture(page, testInfo, 'existing-donor-application');
+  await capture(page, testInfo, 'existing-donor-guidance');
+  await page.getByRole('button', { name: '기존 신청 내역', exact: true }).click();
+  await expect(page.locator('.dialog')).toContainText('카카오로 계속하기');
+  await page.locator('.dialog [data-action="social"][data-provider="kakao"]').click();
+  await expect(page.locator('.dialog')).toContainText('내 신청 내역');
+  await expect(page.locator('#applicationForm')).toHaveCount(0);
 });
 
 test('benefits direct entry opens the detail and a usable share fallback', async ({ page }, testInfo) => {

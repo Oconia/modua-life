@@ -11,12 +11,13 @@ const isRecord = value => value !== null && typeof value === 'object' && !Array.
 const validId = value => typeof value === 'string' && UUID.test(value);
 
 class LifeAPIError extends Error {
-  constructor(status, code, message = '', attemptId) {
+  constructor(status, code, message = '', attemptId, requiredVersion) {
     super(typeof message === 'string' ? message.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, 500) : '');
     this.name = 'ModuaLifeAPIError';
     this.status = Number.isInteger(status) ? status : 0;
     this.code = typeof code === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(code) ? code : 'API_ERROR';
     if (validId(attemptId)) this.attemptId = attemptId;
+    if (this.status === 409 && this.code === 'CONSENT_POLICY_UPDATED' && ['2026-12-01.2','2026-12-03.1'].includes(requiredVersion)) this.requiredVersion = requiredVersion;
   }
 }
 
@@ -100,7 +101,7 @@ async function request(path, method = 'GET', data) {
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) clearSession();
       const detail = isRecord(payload?.error) ? payload.error : payload;
-      throw new LifeAPIError(response.status, detail?.code || 'HTTP_ERROR', detail?.message, payload?.attemptId || detail?.attemptId);
+      throw new LifeAPIError(response.status, detail?.code || 'HTTP_ERROR', detail?.message, payload?.attemptId || detail?.attemptId, detail?.requiredVersion ?? payload?.requiredVersion);
     }
     if (!isRecord(payload)) throw invalid();
     return payload;
