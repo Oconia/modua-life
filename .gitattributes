@@ -1,3 +1,4 @@
 # Preserve the exact reviewed consent fixture bytes for its SHA-256 assertion.
 tests/fixtures/legal.2026-12-03.1.proposal.js -text
 tests/fixtures/legal.2026-12-01.2.legacy.js -text
+tests/fixtures/legal.2026-12-03.1.initial.js -text

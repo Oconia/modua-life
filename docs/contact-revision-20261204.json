@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-04",
+  "officialEmail": "life@oconia.co.kr",
+  "consentVersion": "2026-12-03.1",
+  "contactRevision": "2026-12-04.1",
+  "documentRevision": "2026-12-03.1+contact.2026-12-04.1",
+  "previousPublishedArchive": "tests/fixtures/legal.2026-12-03.1.initial.js",
+  "previousSha256": "aa5e5048b50ccc8a52656e9ff1670348f8446ed6635c547a402b1f138b8ca887",
+  "currentSha256": "927cb46db8e679e4274741c773c4af3fa4607d2ddf2500d31094214a4e823382",
+  "scope": "Official contact email only; no changes to processing scope, retention, third-party provision, contracts or consent API payload.",
+  "serverStoresContactRevision": false,
+  "foundationEmail": "info@gef.kr",
+  "mailDeliveryTested": false
+}
