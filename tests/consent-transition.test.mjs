@@ -9,12 +9,29 @@ const member='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',nonce='bbbbbbbb-bbbb-4bbb-8b
 const oldVersion='2026-12-01.2',newVersion='2026-12-03.1';
 const consent={version:oldVersion,documents:['eligibility-normal','collection-normal','transfer-normal'],acceptedAt:'2026-12-02T00:00:00.000Z'};
 test('initial public policy changes only publication metadata in the reviewed proposal',async()=>{
- const proposal=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.proposal.js',import.meta.url),'utf8'),published=await fs.readFile(new URL('../public/legal.js',import.meta.url),'utf8');
+ const proposal=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.proposal.js',import.meta.url),'utf8'),published=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.initial.js',import.meta.url),'utf8');
  assert.equal(createHash('sha256').update(proposal).digest('hex'),'89a813fc656b226b603a5cea27058385880ae4b72bf8fb442d84d574b365a4d6');
  assert.equal(published.replace(/\r\n/g,'\n'),proposal.replace('/* LOCAL PROPOSAL ONLY. Not published; activation date is not set. */','/* Initial public intake policy. Published and effective 2026-12-03 (Asia/Seoul). */').replace('검토본 · 운영 미적용 · 적용일 확정 전','게시일 및 시행일 2026년 12월 3일').replace(/\r\n/g,'\n'));
  const window={};vm.runInNewContext(published,{window});assert.equal(window.ModuaLegal.version,newVersion);
  for(const key of ['terms','privacy','donation','membership','points','transfer','optional','collection-normal','collection-donor','collection-existing','transfer-normal','transfer-donor','transfer-existing','eligibility-normal','eligibility-donor','eligibility-existing']){const html=window.ModuaLegal.html(key);assert.match(html,/게시일 및 시행일 2026년 12월 3일/);assert.doesNotMatch(html,/검토본|운영 미적용|적용일 확정 전/);}
 });
+test('official contact revision preserves all policy content and historical publication',async()=>{
+ const initial=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.initial.js',import.meta.url),'utf8'),current=await fs.readFile(new URL('../public/legal.js',import.meta.url),'utf8');
+ assert.equal(createHash('sha256').update(initial).digest('hex'),'aa5e5048b50ccc8a52656e9ff1670348f8446ed6635c547a402b1f138b8ca887');
+ const before={},after={};vm.runInNewContext(initial,{window:before});vm.runInNewContext(current,{window:after});
+ assert.equal(after.ModuaLegal.version,before.ModuaLegal.version);
+ assert.equal(after.ModuaLegal.contactRevision,'2026-12-04.1');
+ assert.equal(after.ModuaLegal.documentRevision,'2026-12-03.1+contact.2026-12-04.1');
+ const keys=['terms','privacy','donation','membership','points','transfer','optional','collection-normal','collection-donor','collection-existing','transfer-normal','transfer-donor','transfer-existing','eligibility-normal','eligibility-donor','eligibility-existing'];
+ for(const key of keys){
+  const actual=after.ModuaLegal.html(key),previous=before.ModuaLegal.html(key);
+  assert.doesNotMatch(actual,/support@oconia\.co\.kr/);
+  assert.match(actual,/문의 이메일 변경일 2026년 12월 4일/);
+  assert.equal(actual.replaceAll('life@oconia.co.kr','support@oconia.co.kr').replace('<br><span class="policy-contact-date">문의 이메일 변경일 2026년 12월 4일</span>',''),previous,key);
+ }
+ assert.equal(after.ModuaLegal.supplement(),before.ModuaLegal.supplement());
+});
+
 test('historical consent fixture preserves the exact old document bytes and version',async()=>{
  const historical=await fs.readFile(new URL('./fixtures/legal.2026-12-01.2.legacy.js',import.meta.url),'utf8');assert.equal(createHash('sha256').update(historical).digest('hex'),'b06342b968e52f1b37a99e9f0950597e2edf2dbf117220e19e35ebebae335795');const window={};vm.runInNewContext(historical,{window});assert.equal(window.ModuaLegal.version,oldVersion);assert.match(window.ModuaLegal.html('privacy'),/게시일 2026년 12월 1일/);
 });
