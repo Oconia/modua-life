@@ -257,6 +257,6 @@ const supplement=[
   ]
 ];
 const sections=entries=>entries.map(([title,body])=>'<section class="policy-section"><h3>'+title+'</h3>'+body+'</section>').join('');
-const render=key=>'<article class="policy-document"><p class="dialog-kicker">모두아 상조</p><h2 class="dialog-title">'+titles[key]+'</h2>'+sections(docs[key])+'<p class="policy-date">게시일 및 시행일 2026년 12월 3일</p><p class="policy-date policy-contact-date">문의 이메일 변경일 2026년 12월 4일</p></article>';
+const render=key=>'<article class="policy-document"><p class="dialog-kicker">모두아 상조</p><h2 class="dialog-title">'+titles[key]+'</h2>'+sections(docs[key])+'<p class="policy-date">게시일 및 시행일 2026년 12월 3일<br><span class="policy-contact-date">문의 이메일 변경일 2026년 12월 4일</span></p></article>';
 window.ModuaLegal={version:'2026-12-03.1',contactRevision:'2026-12-04.1',documentRevision:'2026-12-03.1+contact.2026-12-04.1',title:key=>titles[key]||'이용 안내',html:render,terms:()=>render('terms'),supplement:()=>'<article class="policy-document policy-supplement"><h2>계약 전 확인사항</h2>'+sections(supplement)+'</article>'};
 })();

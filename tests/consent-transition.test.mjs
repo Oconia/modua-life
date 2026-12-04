@@ -27,7 +27,7 @@ test('official contact revision preserves all policy content and historical publ
   const actual=after.ModuaLegal.html(key),previous=before.ModuaLegal.html(key);
   assert.doesNotMatch(actual,/support@oconia\.co\.kr/);
   assert.match(actual,/문의 이메일 변경일 2026년 12월 4일/);
-  assert.equal(actual.replaceAll('life@oconia.co.kr','support@oconia.co.kr').replace('<p class="policy-date policy-contact-date">문의 이메일 변경일 2026년 12월 4일</p>',''),previous,key);
+  assert.equal(actual.replaceAll('life@oconia.co.kr','support@oconia.co.kr').replace('<br><span class="policy-contact-date">문의 이메일 변경일 2026년 12월 4일</span>',''),previous,key);
  }
  assert.equal(after.ModuaLegal.supplement(),before.ModuaLegal.supplement());
 });

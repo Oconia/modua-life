@@ -155,6 +155,7 @@ test('published consent documents render through actual app modals, return safel
     await expect(document).toContainText('항목별');if(type==='donor')await expect(document).toContainText('임시 신청 원문');
     const image=info.outputPath(key+'-modal.png');await page.screenshot({path:image,animations:'disabled'});await info.attach(key+'-modal',{path:image,contentType:'image/png'});
    }
+   await expect(document.locator('.policy-date')).toHaveCount(1);await expect(document.locator('.policy-contact-date')).toHaveText('문의 이메일 변경일 2026년 12월 4일');
    await page.locator('.policy-date').scrollIntoViewIfNeeded();await expect(page.locator('.policy-date')).toBeInViewport();
    if(key==='collection-donor'&&info.project.name==='desktop-1440'){
     await page.evaluate(()=>document.fonts.ready);await page.emulateMedia({media:'print'});
