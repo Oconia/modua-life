@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "모두아 상조",
+  "short_name": "모두아 상조",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#fff8e8",
+  "theme_color": "#fa540a",
+  "icons": [
+    {
+      "src": "/assets/life-pocket-flower-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/life-pocket-flower-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
