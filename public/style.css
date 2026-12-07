@@ -208,3 +208,5 @@ dl,dd{margin:0}.catalog-lead{margin-bottom:18px}.catalog-lead h2{font-size:30px;
 .guide-title{font-size:16px;font-weight:750;line-height:1.4;margin:0}
 
 .my-menu .admin-entry{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:15px 0;border-bottom:1px solid var(--line);font-size:16px;font-weight:650}.request-card span{display:block;font-size:14px;color:var(--muted)}
+
+.consent-all{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:8px;font-weight:750}.field-inset input[name="residentRegistrationFirstDigit"]{font-variant-numeric:tabular-nums}

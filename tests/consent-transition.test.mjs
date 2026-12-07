@@ -16,7 +16,8 @@ test('initial public policy changes only publication metadata in the reviewed pr
  for(const key of ['terms','privacy','donation','membership','points','transfer','optional','collection-normal','collection-donor','collection-existing','transfer-normal','transfer-donor','transfer-existing','eligibility-normal','eligibility-donor','eligibility-existing']){const html=window.ModuaLegal.html(key);assert.match(html,/게시일 및 시행일 2026년 12월 3일/);assert.doesNotMatch(html,/검토본|운영 미적용|적용일 확정 전/);}
 });
 test('official contact revision preserves all policy content and historical publication',async()=>{
- const initial=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.initial.js',import.meta.url),'utf8'),current=await fs.readFile(new URL('../public/legal.js',import.meta.url),'utf8');
+ const initial=await fs.readFile(new URL('./fixtures/legal.2026-12-03.1.initial.js',import.meta.url),'utf8'),current=await fs.readFile(new URL('./fixtures/legal.2026-12-04.1.contact.js',import.meta.url),'utf8');
+ assert.equal(createHash('sha256').update(current).digest('hex'),'7e6058a2f953c4e6230eafcc5952e8b80521ed0c6890f4c23a71fc8bb6b7fe7e');
  assert.equal(createHash('sha256').update(initial).digest('hex'),'aa5e5048b50ccc8a52656e9ff1670348f8446ed6635c547a402b1f138b8ca887');
  const before={},after={};vm.runInNewContext(initial,{window:before});vm.runInNewContext(current,{window:after});
  assert.equal(after.ModuaLegal.version,before.ModuaLegal.version);
@@ -206,4 +207,27 @@ test('delayed prior-account policy rejection cannot open a form or clear current
  const pending=c.instance.submit('normal',c.data,c.button);await ready;c.state.memberPublicId=nonce;c.state.privateEpoch='new-account';c.instance.clear(nonce);
  const currentReference=JSON.stringify({memberPublicId:nonce,nonce});c.storage.set('modua.life.application',currentReference);release();await pending;
  assert.equal(c.reviews.length,0);assert.equal(c.layers.length,0);assert.equal(c.storage.get('modua.life.application'),currentReference);
+});
+
+test('new consultation identity scope has its own version while donor and existing-member documents remain unchanged',async()=>{
+ const previous={},current={};
+ vm.runInNewContext(await fs.readFile(new URL('./fixtures/legal.2026-12-04.1.contact.js',import.meta.url),'utf8'),{window:previous});
+ vm.runInNewContext(await fs.readFile(new URL('../public/legal.js',import.meta.url),'utf8'),{window:current});
+ assert.equal(current.ModuaLegal.versionFor('normal'),'2026-12-07.1');
+ for(const type of ['donor','existing'])assert.equal(current.ModuaLegal.versionFor(type),'2026-12-03.1');
+ for(const key of ['terms','donation','membership','points','transfer','optional','collection-donor','collection-existing','transfer-donor','transfer-existing','eligibility-donor','eligibility-existing'])assert.equal(current.ModuaLegal.html(key),previous.ModuaLegal.html(key),key);
+ for(const key of ['privacy','collection-normal','transfer-normal','eligibility-normal']){
+  const html=current.ModuaLegal.html(key);assert.match(html,/생년월일/);assert.match(html,/뒤 첫 자리/);assert.match(html,/2026년 12월 7일/);
+ }
+ assert.equal(current.ModuaLegal.supplement(),previous.ModuaLegal.supplement());
+});
+for(const changed of ['birthDate','residentRegistrationFirstDigit'])test(`changed ${changed} cannot resubmit an uncertain consultation under a new identity`,async()=>{
+ const c=consumerSetup({policyVersion:'2026-12-07.1',lookupError:{status:404},createError:{status:503,code:'STORAGE_UNAVAILABLE'}});
+ Object.assign(c.data,{birthDate:'1990-01-15',residentRegistrationFirstDigit:'1'});
+ await c.instance.submit('normal',c.data,c.button);const original=c.calls[0].body;
+ assert.equal(original.birthDate,'1990-01-15');assert.equal(original.residentRegistrationFirstDigit,'1');
+ c.data[changed]=changed==='birthDate'?'1991-01-15':'2';
+ await c.instance.submit('normal',c.data,c.button);assert.deepEqual(c.calls.map(call=>call.kind),['create','lookup']);
+ assert.equal(JSON.parse(c.storage.get('modua.life.application')).nonce,original.nonce);
+ for(const value of ['birthDate','residentRegistrationFirstDigit','1990-01-15'])assert(!c.storage.get('modua.life.application').includes(value));
 });

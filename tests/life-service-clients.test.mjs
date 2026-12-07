@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import fs from 'node:fs/promises';
 
 const operations=await fs.readFile(new URL('../public/life-operations-api.js',import.meta.url),'utf8');
+const applicant=await fs.readFile(new URL('../public/applicant-profile.js',import.meta.url),'utf8');
 const admin=await fs.readFile(new URL('../public/life-admin-api.js',import.meta.url),'utf8');
 const id='00000000-0000-4000-8000-000000000001';
 const contract=JSON.parse(await fs.readFile(new URL('./fixtures/life-admin-contract.json',import.meta.url),'utf8'));
@@ -12,7 +13,7 @@ function setup(responses=[],override){
   const window={location:{origin:'https://life.modua.co.kr'},ModuaLifeAPI:{session:async()=>({authorized:true,memberPublicId:id,csrf:'synthetic_csrf_only'})},dispatchEvent:event=>events.push(event)};
   if(override!==undefined)window.MODUA_LIFE_API_ORIGIN=override;
   const context=vm.createContext({window,location:window.location,URL,URLSearchParams,AbortController,setTimeout,clearTimeout,CustomEvent,fetch:async(url,options)=>{calls.push({url,options});const item=responses.shift()||{};if(item.throw)throw item.throw;return new Response(typeof item.raw==='string'?item.raw:JSON.stringify(item.body||{}),{status:item.status||200,headers:{'content-type':item.contentType||'application/json'}});}});
-  vm.runInContext(operations,context);vm.runInContext(admin,context);
+  vm.runInContext(applicant,context);vm.runInContext(operations,context);vm.runInContext(admin,context);
   return {operations:window.ModuaLifeOperationsAPI,admin:window.ModuaLifeAdminAPI,transport:window.ModuaLifeServiceTransport,calls,events,window};
 }
 
@@ -116,4 +117,14 @@ for(const [name,method,args]of [
 ])test('실제 메모리 SQLite 서버 생성 DTO 호환: '+name,async()=>{
   assert.equal(contract.synthetic.allProfilesAndIdentifiersAreSynthetic,true);assert.equal(contract.synthetic.usesProductionResources,false);
   const client=setup([{body:fixtures[name]}]);const result=await client.admin[method](...args);assert.deepEqual(JSON.parse(JSON.stringify(result)),fixtures[name]);
+});
+
+test('새 상담 동의에서만 검증된 생년월일과 단일 뒤 첫 자리를 전송한다',async()=>{
+ const client=setup([{body:{item:{id}}}]);
+ const data={nonce:id,expectedMemberPublicId:id,type:'normal',name:'합성 확인',phone:'01000000000',units:1,birthDate:'19900115',residentRegistrationFirstDigit:'1',consent:{version:'2026-12-07.1',documents:[],acceptedAt:'2026-12-07T00:00:00Z'}};
+ await client.operations.createApplication(data);const sent=JSON.parse(client.calls[0].options.body);
+ assert.equal(sent.birthDate,'1990-01-15');assert.equal(sent.residentRegistrationFirstDigit,'1');
+ for(const patch of [{birthDate:'1990-02-30'},{birthDate:'0000-01-15'},{birthDate:'2020-01-15',residentRegistrationFirstDigit:'3'},{residentRegistrationFirstDigit:'1234567'},{residentRegistrationFirstDigit:'3'},{residentRegistrationFirstDigit:1},{consent:{version:'2026-12-03.1'}},{type:'existing'}]){
+  const blocked=setup();await assert.rejects(blocked.operations.createApplication({...data,...patch}),error=>error.code==='INVALID_APPLICATION'&&blocked.operations.isUnsubmittedApplicationError(error));assert.equal(blocked.calls.length,0);
+ }
 });

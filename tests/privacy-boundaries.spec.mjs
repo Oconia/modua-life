@@ -1,3 +1,4 @@
+import {fillConsultationIdentity} from './synthetic-applicant.mjs';
 import { test as base, expect } from '@playwright/test';
 import { createLifeMock, localOrigin, mockAttemptId, mockMemberId, otherMockMemberId } from './life-api-mock.mjs';
 
@@ -29,6 +30,7 @@ async function fillReview(page, type = 'normal') {
   const form = page.locator('#applicationForm');
   await form.locator('[name="name"]').fill(marker);
   await form.locator('[name="phone"]').fill(phone);
+  await fillConsultationIdentity(form);
   for (const name of ['ageAgree','privacyAgree',...(type === 'existing' ? ['endAgree'] : []),'transferAgree']) await form.locator('[name="'+name+'"]').check();
   await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();
   await expect(page.locator('.dialog')).toContainText(marker);
@@ -54,6 +56,7 @@ for (const type of ['normal']) {
     const form = page.locator('#applicationForm');
     await form.locator('[name="name"]').fill(marker);
     await form.locator('[name="phone"]').fill(phone);
+  await fillConsultationIdentity(form);
     await form.locator('[data-legal="collection-'+type+'"]').click();
     await historyHasNoContactData(page);
     await page.getByRole('button', { name: '신청서로 돌아가기', exact: true }).click();
@@ -91,14 +94,14 @@ test('a different authenticated member cannot reuse an earlier draft or private 
   await fillReview(page);
   await page.getByRole('button', { name: '모두아 홈', exact: true }).click();
   lifeMock.memberPublicId = otherMockMemberId;
-  lifeMock.profile = { name: '합성검수B', phone: '01011111111' };
+  lifeMock.profile = { name: '합성검수B', phone: '01011111111' }; lifeMock.memberProfile={name:'합성검수B',phone:'01011111111'};
   await page.locator('.header [data-action="account"]').click();
   await expect(page.locator('.dialog')).toContainText('오늘도, 함께해요.');
   await historyHasNoContactData(page);
   await goBackToOldForm(page);
   await page.locator('#ways [data-action="apply"][data-type="normal"]').click();
-  await expect(page.locator('#applicationForm [name="name"]')).toHaveValue('');
-  await expect(page.locator('#applicationForm [name="phone"]')).toHaveValue('');
+  await expect(page.locator('#applicationForm [name="name"]')).toHaveValue('합성검수B');
+  await expect(page.locator('#applicationForm [name="phone"]')).toHaveValue('01011111111');
   await expect(page.locator('#applicationForm [name="privacyAgree"]')).not.toBeChecked();
 });
 

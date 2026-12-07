@@ -36,6 +36,8 @@ async function donorReview(page) {
   await form.getByRole('textbox', { name: '이름', exact: true }).fill('화면검증');
   await form.getByRole('textbox', { name: '휴대전화', exact: true }).fill('01000000000');
   await expect(form.locator('#payDay')).toHaveJSProperty('readOnly', true);
+  await expect(form.locator('#payDay')).toHaveValue('신청·결제일 기준 매월 같은 날');
+  await expect(form.locator('select[name="payDay"]')).toHaveCount(0);
   await expect(form.locator('[name="payDay"]')).toHaveValue('GEF_DEFAULT');
   for (const key of ['ageAgree','privacyAgree','donationAgree','transferAgree']) await form.locator('[name="'+key+'"]').check();
   await form.getByRole('button', { name: '신청 내용 확인', exact: true }).click();

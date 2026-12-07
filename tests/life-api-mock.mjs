@@ -4,7 +4,7 @@ export const mockMemberId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const otherMockMemberId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 export function createLifeMock() {
   const state = { authorized: false, memberPublicId: mockMemberId, profile: null, logoutStatus: 200, checkoutCalls: [], attemptLookups: [], checkoutStatus: 'PENDING', statusOverride: null, latestAttemptId: null, checkoutDelayMs: 0, attemptDelayMs: 0, abortCheckout: false, attempts: new Map(), aliases: new Map(), attemptOwners: new Map([[mockAttemptId,mockMemberId]]) };
-  state.adminAllowed=false;state.applicationCalls=[];state.applicationRecords=new Map();state.applicationNonces=new Map();state.applicationAbort=false;state.applicationStatus=200;
+  state.memberProfile={};state.prefill={};state.memberProfileCalls=[];state.memberProfileStatus=200;state.adminAllowed=false;state.applicationCalls=[];state.applicationRecords=new Map();state.applicationNonces=new Map();state.applicationAbort=false;state.applicationStatus=200;
   const headers = { 'Access-Control-Allow-Origin': localOrigin, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   const consent = { version: 'test', documents: ['eligibility-donor','collection-donor','donation','transfer-donor'], acceptedAt: '2026-12-02T00:00:00.000Z' };
   const seeded = { attemptId: mockAttemptId, status: 'PAID', amount: 30000, request: { name: '화면검증', phone: '01000000000', payDay: 'GEF_DEFAULT', payment: 'card', consent }, billingDaySupported: false };
@@ -24,6 +24,14 @@ export function createLifeMock() {
     if (/^\/api\/life\/login\/(kakao|naver|google)$/.test(url.pathname)) { await json({ url: 'https://api.gef.kr/__local-test-login' }); return true; }
     if (url.pathname === '/api/life/logout') { if(state.logoutStatus===200)state.authorized = false; await json({ ok: state.logoutStatus===200 },state.logoutStatus); return true; }
     if (!state.authorized) { await json({ code: 'AUTH_REQUIRED' }, 401); return true; }
+    if (url.pathname === '/api/life/member' && request.method()==='GET') {
+      state.memberProfileCalls.push(state.memberPublicId);
+      if(state.memberProfileBarrier)await state.memberProfileBarrier;
+      if(state.memberProfileStatus!==200){await json({code:'PROFILE_UNAVAILABLE'},state.memberProfileStatus);return true;}
+      const prefill={...state.prefill};if(typeof state.memberProfile.name==='string'&&state.memberProfile.name.trim())prefill.name=state.memberProfile.name;
+      const savedPhone=state.memberProfile.phone?.replace(/[\s()-]/g,'').replace(/^\+82(?:0)?/,'0');if(/^01[016789]\d{7,8}$/.test(savedPhone||''))prefill.phone=savedPhone;
+      await json({item:{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',status:'active',version:1,displayName:state.memberProfile.name||'',...state.memberProfile},memberPublicId:state.profileOwner||state.memberPublicId,prefill});return true;
+    }
     if (url.pathname === '/api/life/checkout' && request.method() === 'POST') {
       const payload = request.postDataJSON(); state.checkoutCalls.push(payload);
       state.attempts.set(mockAttemptId, { attemptId: mockAttemptId, status: state.checkoutStatus, amount: payload.amount, request: { name: payload.name, phone: payload.phone, payment: payload.payment, payDay: payload.payDay, consent: payload.consent }, billingDaySupported: false });
@@ -39,7 +47,7 @@ export function createLifeMock() {
       const body=request.postDataJSON(),owner=state.memberPublicId;state.applicationCalls.push(body);
       if(state.applicationStatus!==200){await json({code:'APPLICATION_STORAGE_UNAVAILABLE'},state.applicationStatus);return true;}
       let item=state.applicationRecords.get(state.applicationNonces.get(owner+':'+body.nonce));
-      if(!item){item={id:crypto.randomUUID(),owner,type:body.type,status:'received',version:1,createdAt:Date.now(),contact:{name:body.name,phone:body.phone},units:body.units||1};state.applicationRecords.set(item.id,item);state.applicationNonces.set(owner+':'+body.nonce,item.id);}
+      if(!item){item={id:crypto.randomUUID(),owner,type:body.type,status:'received',version:1,createdAt:Date.now(),contact:{name:body.name,phone:body.phone,...(body.birthDate?{birthDate:body.birthDate,residentRegistrationFirstDigit:body.residentRegistrationFirstDigit}:{})},units:body.units||1};state.applicationRecords.set(item.id,item);state.applicationNonces.set(owner+':'+body.nonce,item.id);}
       if(state.applicationBarrier)await state.applicationBarrier;
       if(state.applicationAbort){await route.abort('timedout');return true;}
       const {owner:ignored,...view}=item;await json({item:view});return true;

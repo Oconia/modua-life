@@ -224,5 +224,14 @@ async function attempt(attemptId) {
   return Object.freeze(result);
 }
 
-window.ModuaLifeAPI = Object.freeze({ session, login, logout, checkout, attempt });
+async function memberProfile(expectedMemberPublicId){
+ if(!validId(expectedMemberPublicId))throw invalid('INVALID_MEMBER_ID');
+ const payload=await request('/api/life/member');
+ if(payload.memberPublicId!==expectedMemberPublicId||!isRecord(payload.item)||!validId(payload.item.id)||payload.item.status!=='active')throw invalid('ACCOUNT_CHANGED');
+ if(payload.prefill!==undefined&&!isRecord(payload.prefill))throw invalid();
+ const source=payload.prefill||payload.item,result={};
+ for(const key of ['name','phone','birthDate']){const value=source[key];if(value===undefined||value===null)continue;if(typeof value!=='string'||value.length>200)throw invalid();result[key]=value;}
+ return Object.freeze(result);
+}
+window.ModuaLifeAPI = Object.freeze({ session, login, logout, checkout, attempt, memberProfile });
 })();

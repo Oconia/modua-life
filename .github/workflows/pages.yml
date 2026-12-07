@@ -32,7 +32,7 @@ jobs:
       - name: Validate consumer pages and shared links
         run: node scripts/validate-site.mjs
       - name: Verify API client contracts and consent transitions
-        run: node --test tests/life-service-clients.test.mjs tests/consent-transition.test.mjs
+        run: node --test tests/life-service-clients.test.mjs tests/consent-transition.test.mjs tests/applicant-profile.test.mjs
       - name: Install Chromium on the isolated runner
         run: npx --no-install playwright install --with-deps chromium
       - name: Verify consumer flows and capture each viewport
