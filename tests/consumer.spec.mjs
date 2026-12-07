@@ -1,3 +1,4 @@
+import {fillConsultationIdentity} from './synthetic-applicant.mjs';
 import { test as base, expect } from '@playwright/test';
 import { createLifeMock } from './life-api-mock.mjs';
 
@@ -66,6 +67,7 @@ async function openApplication(page, type) {
 async function fillSyntheticIdentity(page) {
   await page.locator('#applicationForm [name="name"]').fill('화면검증');
   await page.locator('#applicationForm [name="phone"]').fill('01000000000');
+  await fillConsultationIdentity(page.locator('#applicationForm'));
 }
 
 async function returnFromConsent(page, label = '신청서로 돌아가기') {
@@ -267,7 +269,7 @@ test('donor application preserves custom amount and payment selections', async (
   await expect(form.locator('[data-payment="bank"]')).toContainText('준비 중');
   await form.locator('[data-payment="card"]').click();
   await expect(form.locator('#payDay')).toHaveJSProperty('readOnly', true);
-  await expect(form.locator('#payDay')).toHaveValue('GEF 기본 청구일');
+  await expect(form.locator('#payDay')).toHaveValue('신청·결제일 기준 매월 같은 날');
   await form.locator('[name="ageAgree"]').check();
   await form.locator('[name="privacyAgree"]').check();
   await form.locator('[data-legal="donation"]').click();
@@ -288,7 +290,7 @@ test('donor application preserves custom amount and payment selections', async (
   await expect(page.locator('.dialog')).toContainText('상조 가입과 별개로 진행됩니다.');
   await expect(page.locator('.dialog .form-summary')).toContainText('신용·체크카드');
   await expect(page.locator('.dialog .form-summary')).not.toContainText('계좌 자동이체');
-  await expect(page.locator('.dialog .form-summary')).toContainText('GEF 기본 청구일');
+  await expect(page.locator('.dialog .form-summary')).toContainText('신청·결제일 기준 매월 같은 날');
   await noHorizontalOverflow(page);
   await capture(page, testInfo, 'donation-review');
   await page.locator('.dialog [data-action="save-request"]').click();

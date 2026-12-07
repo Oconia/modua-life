@@ -6,7 +6,7 @@ const record = value => value !== null && typeof value === 'object' && !Array.is
 const id = value => typeof value === 'string' && UUID.test(value);
 const clean = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, 500) : '';
 class ServiceError extends Error {
-  constructor(status, code, message, requiredVersion) { super(clean(message)); this.name='ModuaLifeServiceError'; this.status=Number.isInteger(status)?status:0; this.code=typeof code==='string'&&/^[a-z0-9_.-]{1,80}$/i.test(code)?code:'API_ERROR'; if(this.status===409&&this.code==='CONSENT_POLICY_UPDATED'&&['2026-12-01.2','2026-12-03.1'].includes(requiredVersion))this.requiredVersion=requiredVersion; }
+  constructor(status, code, message, requiredVersion) { super(clean(message)); this.name='ModuaLifeServiceError'; this.status=Number.isInteger(status)?status:0; this.code=typeof code==='string'&&/^[a-z0-9_.-]{1,80}$/i.test(code)?code:'API_ERROR'; if(this.status===409&&this.code==='CONSENT_POLICY_UPDATED'&&['2026-12-01.2','2026-12-03.1','2026-12-07.1'].includes(requiredVersion))this.requiredVersion=requiredVersion; }
 }
 const invalid = code => new ServiceError(0,code||'INVALID_RESPONSE');
 const unsubmittedApplications=new WeakSet();
@@ -56,11 +56,14 @@ async function createApplication(data){
   try{
     if(!record(data)||!id(data.nonce)||!id(data.expectedMemberPublicId)||!['normal','existing'].includes(data.type)||typeof data.name!=='string'||data.name.trim().length<1||data.name.trim().length>30||/[<>\u0000-\u001f\u007f]/.test(data.name.trim())||typeof data.phone!=='string'||data.phone.length>30||!/^01[016789]\d{7,8}$/.test(data.phone.replace(/[\s-]/g,''))||!record(data.consent))throw invalid('INVALID_APPLICATION');
     if(data.type==='normal'&&(!Number.isInteger(data.units)||data.units<1||data.units>3))throw invalid('INVALID_APPLICATION');
+    const identity=data.type==='normal'&&data.consent.version==='2026-12-07.1';
+    if(identity&&(!window.ModuaApplicantProfile||window.ModuaApplicantProfile.error(data)))throw invalid('INVALID_APPLICATION');
+    if(!identity&&['birthDate','residentRegistrationFirstDigit'].some(key=>Object.hasOwn(data,key)))throw invalid('INVALID_APPLICATION');
     const current=await window.ModuaLifeAPI.session(true);
     if(!current.authorized)throw new ServiceError(401,'LOGIN_REQUIRED');
     if(current.memberPublicId!==data.expectedMemberPublicId)throw new ServiceError(409,'ACCOUNT_CHANGED','계정이 변경되었습니다. 신청 내용을 다시 확인해 주세요.');
     if(typeof current.csrf!=='string'||!current.csrf||current.csrf.length>1024)throw invalid('INVALID_CSRF');
-    body={nonce:data.nonce,expectedMemberPublicId:data.expectedMemberPublicId,type:data.type,name:data.name.trim(),phone:data.phone,...(data.type==='normal'?{units:data.units}:{}),consent:data.consent,csrf:current.csrf};
+    body={nonce:data.nonce,expectedMemberPublicId:data.expectedMemberPublicId,type:data.type,name:data.name.trim(),phone:data.phone,...(identity?{birthDate:window.ModuaApplicantProfile.birthDate(data.birthDate),residentRegistrationFirstDigit:data.residentRegistrationFirstDigit}:{}),...(data.type==='normal'?{units:data.units}:{}),consent:data.consent,csrf:current.csrf};
   }catch(error){if(record(error))unsubmittedApplications.add(error);throw error;}
   // Only preflight failures are marked: a POST or response failure may already have stored the application.
   return item(await request('/api/life/applications','POST',body));
