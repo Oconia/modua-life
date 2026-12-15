@@ -21,9 +21,11 @@ export function prepareKakao({javascriptKey,existingSdk,integrity,nonce}={}) {
       });
     }
     const sdk=window.Kakao;
-    if(!sdk?.Share?.sendDefault)throw new Error('카카오 공유 SDK를 사용할 수 없습니다.');
+    if(typeof sdk?.init!=='function'||typeof sdk?.isInitialized!=='function')throw new Error('카카오 공유 SDK를 사용할 수 없습니다.');
     if(sdk.isInitialized())throw new Error('기존 SDK가 초기화되어 있습니다. existingSdk로 명시적으로 연결해 주세요.');
-    sdk.init(javascriptKey);return sdk;
+    sdk.init(javascriptKey);
+    if(typeof sdk.Share?.sendDefault!=='function')throw new Error('카카오 공유 SDK 초기화를 확인해 주세요.');
+    return sdk;
   })();
   loads.set(javascriptKey,p);p.catch(()=>loads.delete(javascriptKey));return p;
 }

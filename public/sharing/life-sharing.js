@@ -3,6 +3,7 @@
 let sheet,opened=false,handlingHistory=false;
 const current=Promise.all([import('./v11/share-sheet.js'),import('./config.js')]).then(([{createShareSheet},{config}])=>{
  sheet=createShareSheet(config,{kakao:window.ModuaLifeShareKakao||{},onEvent(event){
+  if(event.type==='sdk_unavailable')console.warn('Modua Life sharing SDK unavailable:',event.reason);
   if(event.type==='sheet_opened'){opened=true;history.pushState({...history.state,moduaShare:true},'',location.href);}
   if(event.type==='sheet_closed'){
    opened=false;

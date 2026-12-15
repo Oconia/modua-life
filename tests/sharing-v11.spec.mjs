@@ -125,3 +125,13 @@ test('0, 1 and N image browser behavior preserves retry and sequence',async({pag
  const received=await page.evaluate(()=>window.__native.map(v=>v.payload.url));
  expect(received[0]).toBe(received[1]);expect(received[0]).toContain('/many/b/');
 });
+
+test('the loaded SDK is initialized before its Share API is inspected',async({page,context})=>{
+ await page.addInitScript(()=>{window.ModuaLifeShareKakao={javascriptKey:'33333333333333333333333333333333'};});
+ await context.route('https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js',route=>route.fulfill({status:200,contentType:'text/javascript',body:`window.Kakao={isInitialized:()=>Boolean(window.__sdkInitialized),init(key){window.__sdkInitialized=true;this.Share={sendDefault(payload){window.__calls.push({payload,active:navigator.userActivation.isActive});}};}};`}));
+ await page.goto('/');await open(page);
+ await dialog(page).getByRole('button',{name:'카카오톡으로 공유',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.__calls.length)).toBe(1);
+ expect(await page.evaluate(()=>window.__sdkInitialized)).toBe(true);
+ await expect(dialog(page)).toHaveCount(0);
+});

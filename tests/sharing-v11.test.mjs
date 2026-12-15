@@ -24,3 +24,20 @@ test('public sharing settings cannot contain a REST key, secret or mock SDK',()=
  const api=fs.readFileSync('public/life-api.js','utf8');
  assert.ok(api.includes("const DEFAULT_ORIGIN = 'https://media.modua.co.kr'"));
 });
+
+test('fresh Kakao SDK creates Share during init, not before it',async()=>{
+ const {prepareKakao}=await import('../public/sharing/v11/kakao.js');
+ const previous=globalThis.window;let initialized=false,calls=0;
+ const sdk={isInitialized:()=>initialized,init(key){assert.equal(key,'11111111111111111111111111111111');calls++;initialized=true;this.Share={sendDefault(){}};}};
+ globalThis.window={Kakao:sdk};
+ try{assert.equal(await prepareKakao({javascriptKey:'11111111111111111111111111111111'}),sdk);assert.equal(calls,1);assert.equal(typeof sdk.Share.sendDefault,'function');}
+ finally{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;}
+});
+
+test('a previously initialized SDK is not silently reused or reinitialized',async()=>{
+ const {prepareKakao}=await import('../public/sharing/v11/kakao.js');
+ const previous=globalThis.window;let calls=0;
+ globalThis.window={Kakao:{isInitialized:()=>true,init(){calls++;},Share:{sendDefault(){}}}};
+ try{await assert.rejects(prepareKakao({javascriptKey:'22222222222222222222222222222222'}),/existingSdk/);assert.equal(calls,0);}
+ finally{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;}
+});

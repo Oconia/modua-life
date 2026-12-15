@@ -31,7 +31,7 @@ export function createShareSheet(config, options={}) {
     other.querySelector('span').textContent=canNative()?'다른 앱으로 공유':'링크 복사';
     dialog.setAttribute('aria-busy',String(busy));
   };
-  const sdkTask=(options.sdkReady || prepareKakao(options.kakao)).then(x=>{sdk=x;sdkError=null;if(dialog.open)refresh();},e=>{sdkError=e;report('sdk_unavailable');if(dialog.open){say('카카오톡 연결을 사용할 수 없습니다. 다른 공유 방법을 선택해 주세요.');refresh();}});
+  const sdkTask=(options.sdkReady || prepareKakao(options.kakao)).then(x=>{sdk=x;sdkError=null;if(dialog.open)refresh();},e=>{sdkError=e;report('sdk_unavailable',{reason:String(e?.message||'SDK_UNAVAILABLE')});if(dialog.open){say('카카오톡 연결을 사용할 수 없습니다. 다른 공유 방법을 선택해 주세요.');refresh();}});
   function closed(){
     if(!scrollSnapshot&&!resourceId&&!lease)return;
     generation++;lease?.release();lease=null;busy=false;resourceId=null;intent=null;unlockScroll();
