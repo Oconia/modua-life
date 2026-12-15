@@ -198,9 +198,12 @@ test('search example fits the viewport and the share link stays a real readonly 
   await expect(page.locator('#searchResults')).toContainText('포인트');
   await page.locator('.dialog [data-action="home"]').click();
   await page.locator('.hero-slide.active .hero-share').click();
-  const sharedUrl = page.getByRole('textbox', { name: '공유 링크', exact: true });
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('clipboard-denied'))}}));
+  const sharedDialog=page.locator('modua-share-sheet dialog[open]');
+  await sharedDialog.getByRole('button',{name:'링크 복사',exact:true}).click();
+  const sharedUrl = sharedDialog.getByRole('textbox', { name: '공유 주소', exact: true });
   await expect(sharedUrl).toHaveJSProperty('readOnly', true);
-  await expect(sharedUrl).toHaveValue('https://life.modua.co.kr/stories/normal/');
+  await expect(sharedUrl).toHaveValue('https://life.modua.co.kr/share/life-20261215-v11/normal/original/');
 });
 
 test('mobile menu search returns to the menu without adding a fragment', async ({ page }) => {

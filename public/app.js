@@ -119,11 +119,13 @@ const shareTitle = {
 Object.assign(shareTitle,Object.fromEntries((window.HeroStories||[]).map(s=>[s.key,s.shareTitle])));
 function shareURL(key){return key?`${origin}/stories/${key}/`:`${origin}/`;}
 async function share(key){
+ if(window.ModuaLifeSharing){rememberLayerView();window.ModuaLifeSharing.open(key||'home',document.activeElement);return;}
  const title=shareTitle[key]||shareTitle.normal;const url=shareURL(key);
  const text=(window.HeroStories||[]).find(s=>s.key===key)?.shareDescription || (key==='benefits'?'여행, 레저, 배움. 삶의 변화에 맞는 서비스로 전환할 수 있습니다.':key==='points'?'일반 상조 가입자 · 납부 다음 달 동일 금액 후원 포인트 · 1년간 제공':key==='membership'?'상조 가입 여부와 관계없이 참여하는 재단 정기후원 · 월 3만원부터':'나의 오늘과 모두의 내일을 함께하는 모두아 상조');
  if(navigator.share){try{await navigator.share({title,text,url});return;}catch(e){if(e.name==='AbortError')return;}}
  openLayer({kind:'share',key:key||'normal',url,title});
 }
+window.addEventListener('modua:share-error',()=>toast('공유를 열지 못했습니다. 잠시 후 다시 시도해 주세요.'));
 function rememberDraft(){const form=$('#applicationForm');if(form&&state.session&&validAttempt(state.memberPublicId)){const type=form.dataset.type;state.drafts[type]={...applicationFormData(form),...(type==='donor'?{payment:'card',payDay:'GEF_DEFAULT'}:{}),amount:currentAmount(form),units:Number(form.elements.units?.value||1)};}}
 function historyLayers(){return state.stack.map(layer=>isPrivateView(layer)?{kind:layer.kind,entryId:layer.entryId,privateEpoch:layer.privateEpoch}:{...layer});}
 function replaceLayerHistory(){history.replaceState({modua:true,layers:historyLayers()},'',location.href);}
@@ -189,7 +191,7 @@ async function returnToHistory(snapshot){
  const restored=restoreHistoryLayers(layers);state.stack=restored||[];renderLayer();
  if(!restored)toast(state.session?'현재 계정에서 다시 확인해 주세요.':'로그인 후 다시 확인해 주세요.');
 }
-window.addEventListener('popstate',e=>{rememberDraft();rememberLayerView(false);returnToHistory(e.state);});
+window.addEventListener('popstate',e=>{if(window.ModuaLifeSharing?.handlingHistory)return;rememberDraft();rememberLayerView(false);returnToHistory(e.state);});
 function recheckPrivateView(){if(!state.stack.some(isPrivateView))return;rememberDraft();rememberLayerView(false);returnToHistory(history.state);}
 window.addEventListener('pageshow',event=>{if(event.persisted)recheckPrivateView();});
 window.addEventListener('focus',recheckPrivateView);
@@ -315,12 +317,12 @@ const hero=$('#heroTrack');hero.addEventListener('pointerdown',e=>{if(e.target.c
 new IntersectionObserver(entries=>state.heroVisible=entries[0].isIntersecting,{threshold:.2}).observe($('.hero'));
 // Pointer clicks must not leave autoplay paused after a dialog returns focus.
 // Keep the current story still while a keyboard user is interacting with it.
-setInterval(()=>{if(!state.paused&&!document.hidden&&state.heroVisible&&!state.stack.length&&Date.now()>state.manualUntil&&!hero.querySelector(':focus-visible'))setSlide(state.slide+1);},8000);
+setInterval(()=>{if(!state.paused&&!document.hidden&&!window.ModuaLifeSharing?.isOpen&&state.heroVisible&&!state.stack.length&&Date.now()>state.manualUntil&&!hero.querySelector(':focus-visible'))setSlide(state.slide+1);},8000);
 const legacyMembershipEntry=new URLSearchParams(location.search).get('entry')==='existing';
-const initial=window.INITIAL_STORY||location.pathname.match(/^\/stories\/([^/]+)/)?.[1];
+const initial=window.INITIAL_STORY||location.pathname.match(/^\/stories\/([^/]+)/)?.[1] || document.querySelector('meta[name="modua:share-resource"]')?.content;
 history.replaceState({modua:true,layers:[]},'',initial?'/':location.href);
 paintIcons();selectTab('funeral');setSlide(0);
 $('#faqList').innerHTML=PRESENTATION.faq();
-if(initial&&shareTitle[initial])openLayer({kind:'story',key:initial});
+if(initial&&initial!=='home'&&shareTitle[initial])openLayer({kind:'story',key:initial});
 initializeLife().then(()=>{if(legacyMembershipEntry&&!state.stack.length)openLayer({kind:'eligibility'});});
 })();
