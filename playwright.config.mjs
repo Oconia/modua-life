@@ -17,6 +17,7 @@ export default defineConfig({
   ],
   use: {
     browserName: 'chromium',
+    channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL || undefined,
     baseURL: 'http://127.0.0.1:4173',
     locale: 'ko-KR',
     timezoneId: 'Asia/Seoul',

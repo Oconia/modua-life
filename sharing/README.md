@@ -49,3 +49,6 @@
 - 확인 서버를 중지할 때는 preview.pid의 명령과 경로를 먼저 대조한 뒤 해당 PID만 종료한다. 다른 프로세스는 종료하지 않는다.
 
 공식 SDK 설치/무결성 기준: https://developers.kakao.com/docs/en/tutorial/js-share
+
+CI 설치 지연 보완: verify는 ubuntu-24.04의 사전 설치 Chrome을 사용하며 PLAYWRIGHT_CHROMIUM_CHANNEL=chrome으로 선택한다. Ubuntu 패키지·브라우저 재설치를 생략하고 설치된 Chrome 버전을 출력한 뒤 전체 격리 검사를 수행한다. 기본 로컬 구성은 기존 Chromium이며 노트북 구성은 기존 Chrome 선택을 유지한다. 공개 서비스·백엔드 배포 조건은 바꾸지 않는다.
+근거: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md

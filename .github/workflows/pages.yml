@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      PLAYWRIGHT_CHROMIUM_CHANNEL: chrome
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -35,8 +37,8 @@ jobs:
         run: node scripts/validate-site.mjs
       - name: Verify API client contracts and consent transitions
         run: node --test tests/life-service-clients.test.mjs tests/consent-transition.test.mjs tests/applicant-profile.test.mjs tests/sharing-v11.test.mjs
-      - name: Install Chromium on the isolated runner
-        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify preinstalled Chrome on the isolated runner
+        run: google-chrome --version
       - name: Verify consumer flows and capture each viewport
         run: npm run test:consumer
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
