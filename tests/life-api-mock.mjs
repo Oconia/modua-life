@@ -10,6 +10,8 @@ export function createLifeMock() {
   const seeded = { attemptId: mockAttemptId, status: 'PAID', amount: 30000, request: { name: '화면검증', phone: '01000000000', payDay: 'GEF_DEFAULT', payment: 'card', consent }, billingDaySupported: false };
   state.handle = async route => {
     const request = route.request(), url = new URL(request.url());
+    // Contract tests isolate the real public sharing key; SDK delivery is checked separately.
+    if(url.origin===localOrigin && url.pathname==='/sharing/kakao-settings.js'){await route.fulfill({status:200,contentType:'text/javascript',body:'window.ModuaLifeShareKakao ||= Object.freeze({});'});return true;}
     const json = (body, status = 200) => route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) });
     if (url.origin === 'https://api.gef.kr' && url.pathname === '/__local-test-login') {
       state.authorized = true;

@@ -185,11 +185,12 @@ test('autoplay resumes after pointer-opened dialogs and a manual swipe', async (
   for (const selector of ['.hero-copy .btn', '.hero-share']) {
     const before = Number(await active.getAttribute('data-slide'));
     await active.locator(selector).click();
-    await expect(page.locator('.dialog')).toBeVisible();
+    const layer=selector==='.hero-share'?page.locator('modua-share-sheet dialog[open]'):page.locator('.dialog');
+    await expect(layer).toBeVisible();
     await page.clock.fastForward(16000);
     await expect(active).toHaveAttribute('data-slide', String(before));
-    await page.getByRole('button', { name: '닫기', exact: true }).click();
-    await expect(page.locator('.dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: selector==='.hero-share'?'공유창 닫기':'닫기', exact: true }).click();
+    await expect(layer).toHaveCount(0);
     await expect(active.locator(selector)).toBeFocused();
     await page.clock.fastForward(8000);
     await expect(active).toHaveAttribute('data-slide', String((before + 1) % 8));
@@ -325,13 +326,13 @@ test('benefits direct entry opens the detail and a usable share fallback', async
   await noHorizontalOverflow(page);
   await capture(page, testInfo, 'benefits-detail');
   await page.locator('.dialog [data-action="share"]').click();
-  await expect(page.locator('.dialog')).toContainText('좋은 이야기는 함께.');
-  await expect(page.getByRole('textbox', { name: '공유 링크' })).toHaveValue(publicOrigin + '/stories/benefits/');
-  await page.getByRole('button', { name: '링크 복사', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => window.__copiedLinks)).toEqual([publicOrigin + '/stories/benefits/']);
-  await expect(page.locator('#toast')).toContainText('링크를 복사했어요.');
+  const shareDialog=page.locator('modua-share-sheet dialog[open]');
+  await expect(shareDialog).toBeVisible();
+  await shareDialog.getByRole('button',{name:'링크 복사',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__copiedLinks)).toEqual([publicOrigin+'/share/life-20261215-v11/benefits/original/']);
+  await expect(shareDialog.getByRole('status')).toHaveText('링크를 복사했습니다.');
   await noHorizontalOverflow(page);
-  await capture(page, testInfo, 'benefits-share-fallback');
+  await capture(page,testInfo,'benefits-share-fallback');
 });
 
 test('search preserves its query across detail back, forward and escaped input', async ({ page }, testInfo) => {

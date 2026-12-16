@@ -7,7 +7,9 @@
     "validate": "node scripts/validate-site.mjs",
     "test:consumer": "playwright test",
     "build:discovery": "node scripts/build-discovery.mjs",
-    "check:discovery": "node scripts/build-discovery.mjs --check && node scripts/validate-discovery.mjs"
+    "check:discovery": "node scripts/build-discovery.mjs --check && node scripts/validate-discovery.mjs",
+    "build:sharing": "node scripts/build-sharing.mjs",
+    "check:sharing": "node scripts/build-sharing.mjs --check && node --test tests/sharing-v11.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
