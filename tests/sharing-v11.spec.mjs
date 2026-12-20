@@ -1,9 +1,7 @@
-import fs from 'node:fs';
+import { activeId, activeConfig } from './sharing-fixture.mjs';
 import {test as base,expect} from '@playwright/test';
 import {createLifeMock} from './life-api-mock.mjs';
 const local='http://127.0.0.1:4173',origin='https://life.modua.co.kr';
-const activeId=JSON.parse(fs.readFileSync('sharing/active.json','utf8')).campaignId;
-const activeConfig=JSON.parse(fs.readFileSync('sharing/campaigns/'+activeId+'.json','utf8'));
 
 const test=base.extend({audit:[async({context,page},use,info)=>{
  const mock=createLifeMock(),errors=[],external=[];
