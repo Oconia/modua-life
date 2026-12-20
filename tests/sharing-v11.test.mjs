@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,4 +41,32 @@ test('a previously initialized SDK is not silently reused or reinitialized',asyn
  globalThis.window={Kakao:{isInitialized:()=>true,init(){calls++;},Share:{sendDefault(){}}}};
  try{await assert.rejects(prepareKakao({javascriptKey:'22222222222222222222222222222222'}),/existingSdk/);assert.equal(calls,0);}
  finally{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;}
+});
+
+
+test('active campaign uses distinct approved images with exact dimensions and retained legacy routes',()=>{
+ const active=JSON.parse(fs.readFileSync('sharing/active.json','utf8')).campaignId;
+ const config=validateConfig(JSON.parse(fs.readFileSync('sharing/campaigns/'+active+'.json','utf8')));
+ const manifest=JSON.parse(fs.readFileSync('sharing/approved-images-20261221.json','utf8'));
+ assert.equal(Object.keys(config.resources).length,15);assert.equal(config.resources.home.order.length,9);
+ let total=0;
+ for(const[id,r]of Object.entries(config.resources)){
+  assert.ok(r.order.length>=2,id+' requires actual rotation');const hashes=[];
+  for(const variant of r.order){
+   const image=r.images[variant],file='public'+new URL(image.url).pathname;
+   const proof=manifest.images.find(x=>x.published===file);assert.ok(proof,'Image provenance required');
+   const bytes=fs.readFileSync(file);const hash=createHash('sha256').update(bytes).digest('hex');
+   assert.equal(hash,proof.sha256);assert.equal(image.width,proof.width);assert.equal(image.height,proof.height);
+   assert.equal(bytes[0],0xff);assert.equal(bytes[1],0xd8);assert.ok(image.alt);
+   const html=fs.readFileSync('public/share/'+active+'/'+id+'/'+variant+'/index.html','utf8');
+   assert.ok(html.includes('property="og:image" content="'+image.url+'"'));assert.ok(html.includes('property="og:image:alt"'));
+   assert.ok(html.includes('noindex,follow'));assert.ok(id==='home'||html.includes('class="story-body"'));
+   hashes.push(hash);total++;
+  }
+  assert.equal(new Set(hashes).size,hashes.length,'Different URLs must not rotate identical image bytes');
+  assert.ok(fs.existsSync('public/share/life-20261215-v11/'+id+'/original/index.html'));
+ }
+ assert.equal(total,54);
+ const excluded=new Set(manifest.excluded);
+ for(const image of manifest.images)assert.ok(!excluded.has(image.source.split('/').at(-1)));
 });

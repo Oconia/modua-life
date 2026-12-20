@@ -51,7 +51,7 @@ window.ModuaPublicPages=Object.freeze({
     "story": "foundation-care",
     "title": "나누는 마음이, 더 멀리 닿도록. | 모두의기부 정기후원",
     "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
-    "image": "https://life.modua.co.kr/assets/og-foundation-care.jpg",
+    "image": "https://life.modua.co.kr/assets/sharing/life-20261221-approved-rotation/58e2e48181c205b4.jpg",
     "label": "재단과 함께하는 나눔",
     "asset": "/assets/hero-foundation-care.webp"
   },
@@ -59,7 +59,7 @@ window.ModuaPublicPages=Object.freeze({
     "story": "good-keeps-going",
     "title": "좋은 일은, 계속될 때 더 크게. | 모두의기부 정기후원",
     "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
-    "image": "https://life.modua.co.kr/assets/og-good-keeps-going.jpg",
+    "image": "https://life.modua.co.kr/assets/sharing/life-20261221-approved-rotation/cea872c6358a49cc.jpg",
     "label": "계속되는 좋은 일",
     "asset": "/assets/hero-good-keeps-going.webp"
   },
@@ -75,7 +75,7 @@ window.ModuaPublicPages=Object.freeze({
     "story": "membership",
     "title": "모두의기부 정기후원 | 매월 이어지는 나눔",
     "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
-    "image": "https://life.modua.co.kr/assets/og-membership.jpg",
+    "image": "https://life.modua.co.kr/assets/sharing/life-20261221-approved-rotation/2006eca3a7e23490.jpg",
     "label": "모두의기부 정기후원",
     "asset": "/assets/story-earth.webp"
   },
@@ -115,7 +115,7 @@ window.ModuaPublicPages=Object.freeze({
     "story": "steady-giving",
     "title": "작은 마음도, 매월이면 달라요. | 모두의기부 정기후원",
     "description": "상조 가입 여부와 관계없이 참여하는 재단 정기후원. 월 3만원부터 매월 나눔을 이어갑니다.",
-    "image": "https://life.modua.co.kr/assets/og-steady-giving.jpg",
+    "image": "https://life.modua.co.kr/assets/sharing/life-20261221-approved-rotation/d917973c5cad5677.jpg",
     "label": "꾸준히 이어가는 후원",
     "asset": "/assets/hero-steady-giving.webp"
   }
