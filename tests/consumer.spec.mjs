@@ -1,3 +1,4 @@
+import { firstShareUrl } from './sharing-fixture.mjs';
 import {fillConsultationIdentity} from './synthetic-applicant.mjs';
 import { test as base, expect } from '@playwright/test';
 import { createLifeMock } from './life-api-mock.mjs';
@@ -329,7 +330,7 @@ test('benefits direct entry opens the detail and a usable share fallback', async
   const shareDialog=page.locator('modua-share-sheet dialog[open]');
   await expect(shareDialog).toBeVisible();
   await shareDialog.getByRole('button',{name:'링크 복사',exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>window.__copiedLinks)).toEqual([publicOrigin+'/share/life-20261215-v11/benefits/original/']);
+  await expect.poll(()=>page.evaluate(()=>window.__copiedLinks)).toEqual([firstShareUrl('benefits')]);
   await expect(shareDialog.getByRole('status')).toHaveText('링크를 복사했습니다.');
   await noHorizontalOverflow(page);
   await capture(page,testInfo,'benefits-share-fallback');

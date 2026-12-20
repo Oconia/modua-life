@@ -1,0 +1,392 @@
+{
+  "campaignId": "life-20261221-approved-rotation",
+  "previousCampaign": "life-20261215-v11",
+  "sourceCommit": "4948c578ad706975f744f13a7d07b280f2463f63",
+  "resources": {
+    "home": [
+      "og-normal",
+      "og-family-preparation",
+      "og-next-month-points",
+      "og-choose-a-cause",
+      "og-health",
+      "og-farewell",
+      "og-resort",
+      "og-cruise",
+      "detail-donation"
+    ],
+    "normal": [
+      "og-normal",
+      "og-family-preparation",
+      "detail-family"
+    ],
+    "family-preparation": [
+      "og-family-preparation",
+      "og-normal",
+      "detail-family"
+    ],
+    "next-month-points": [
+      "og-next-month-points",
+      "og-points",
+      "detail-points"
+    ],
+    "points": [
+      "og-points",
+      "og-next-month-points",
+      "og-choose-a-cause",
+      "detail-points"
+    ],
+    "choose-a-cause": [
+      "og-choose-a-cause",
+      "og-points",
+      "detail-points",
+      "detail-donation"
+    ],
+    "benefits": [
+      "og-cruise",
+      "og-resort",
+      "detail-cruise",
+      "detail-resort",
+      "detail-cards"
+    ],
+    "cruise": [
+      "og-cruise",
+      "detail-cruise",
+      "detail-resort"
+    ],
+    "resort": [
+      "og-resort",
+      "detail-resort"
+    ],
+    "health": [
+      "og-health",
+      "detail-health-escort",
+      "detail-health-call"
+    ],
+    "farewell": [
+      "og-farewell",
+      "detail-funeral-guidance",
+      "detail-funeral-flowers"
+    ],
+    "membership": [
+      "detail-donation",
+      "hero-steady-giving",
+      "hero-good-keeps-going"
+    ],
+    "foundation-care": [
+      "hero-foundation-care",
+      "detail-donation",
+      "hero-good-keeps-going"
+    ],
+    "good-keeps-going": [
+      "hero-good-keeps-going",
+      "detail-donation",
+      "hero-steady-giving"
+    ],
+    "steady-giving": [
+      "hero-steady-giving",
+      "detail-donation",
+      "hero-good-keeps-going"
+    ]
+  },
+  "images": [
+    {
+      "key": "og-normal",
+      "source": "public/assets/og-normal.jpg",
+      "sourceSha256": "748949bccb3e2fff7900f783848b3540762d225f4202a5d20b8e0bd2a1e4b33d",
+      "published": "public/assets/sharing/life-20261215-v11/748949bccb3e2fff.jpg",
+      "sha256": "748949bccb3e2fff7900f783848b3540762d225f4202a5d20b8e0bd2a1e4b33d",
+      "bytes": 262946,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "og-family-preparation",
+      "source": "public/assets/og-family-preparation.jpg",
+      "sourceSha256": "fb863c02f787c9fe0c27d257f33c54b0857c73efa07be37c6f0de5fec804e811",
+      "published": "public/assets/sharing/life-20261215-v11/fb863c02f787c9fe.jpg",
+      "sha256": "fb863c02f787c9fe0c27d257f33c54b0857c73efa07be37c6f0de5fec804e811",
+      "bytes": 267869,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "og-next-month-points",
+      "source": "public/assets/og-next-month-points.jpg",
+      "sourceSha256": "f12657b0942328e82eacf59b0e588b405efe1ae3db89d1640a96ce43d47db781",
+      "published": "public/assets/sharing/life-20261215-v11/f12657b0942328e8.jpg",
+      "sha256": "f12657b0942328e82eacf59b0e588b405efe1ae3db89d1640a96ce43d47db781",
+      "bytes": 248683,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "og-choose-a-cause",
+      "source": "public/assets/og-choose-a-cause.jpg",
+      "sourceSha256": "af68d7cfd24f41a41cc25e3f219a664c2dd30e8764f4a96a7aa50d1624ea6122",
+      "published": "public/assets/sharing/life-20261215-v11/af68d7cfd24f41a4.jpg",
+      "sha256": "af68d7cfd24f41a41cc25e3f219a664c2dd30e8764f4a96a7aa50d1624ea6122",
+      "bytes": 255325,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "og-health",
+      "source": "public/assets/og-health.jpg",
+      "sourceSha256": "eb2dd8f6622e8f8dd081de1e0e78eb2fd5277f9001ff807c8ea77a05730eac29",
+      "published": "public/assets/sharing/life-20261215-v11/eb2dd8f6622e8f8d.jpg",
+      "sha256": "eb2dd8f6622e8f8dd081de1e0e78eb2fd5277f9001ff807c8ea77a05730eac29",
+      "bytes": 225186,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "og-farewell",
+      "source": "public/assets/og-farewell.jpg",
+      "sourceSha256": "714e936f7d4d746b5d4edb472b4a23cf884794eec788a4847dee3009fee56564",
+      "published": "public/assets/sharing/life-20261215-v11/714e936f7d4d746b.jpg",
+      "sha256": "714e936f7d4d746b5d4edb472b4a23cf884794eec788a4847dee3009fee56564",
+      "bytes": 345185,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "og-resort",
+      "source": "public/assets/og-resort.jpg",
+      "sourceSha256": "910b495cfac8248e27b78ea005b96f1de404f2d7382fed2555953873cb7cf86c",
+      "published": "public/assets/sharing/life-20261215-v11/910b495cfac8248e.jpg",
+      "sha256": "910b495cfac8248e27b78ea005b96f1de404f2d7382fed2555953873cb7cf86c",
+      "bytes": 433773,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "og-cruise",
+      "source": "public/assets/og-cruise.jpg",
+      "sourceSha256": "7ed410574e8740b0cd0b39985d62451974f21bba473d07b3b10751921a89de83",
+      "published": "public/assets/sharing/life-20261215-v11/7ed410574e8740b0.jpg",
+      "sha256": "7ed410574e8740b0cd0b39985d62451974f21bba473d07b3b10751921a89de83",
+      "bytes": 411226,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "detail-donation",
+      "source": "public/assets/detail-donation.webp",
+      "sourceSha256": "0476c19e9b7d07a3347357eb730ad07316ba4656d1f241d764cdc424f5924c40",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/2006eca3a7e23490.jpg",
+      "sha256": "2006eca3a7e234902b9308880d7c251fd9bd541a5b157d5e894b204d989927d7",
+      "bytes": 399870,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-family",
+      "source": "public/assets/detail-family.webp",
+      "sourceSha256": "7be1925203927e3b165f950d04a67c42dd587bdf19d0c65c1f10dcaaf679b00b",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/c247de065363f20e.jpg",
+      "sha256": "c247de065363f20eddb1b47dee24942dce3b6239f29edc37213afec0853ccdab",
+      "bytes": 390242,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "og-points",
+      "source": "public/assets/og-points.jpg",
+      "sourceSha256": "b4edfc362ce63652c5343ecf8cb8d76f80d0ff23e6f5d4b368deda48a466fef8",
+      "published": "public/assets/sharing/life-20261215-v11/b4edfc362ce63652.jpg",
+      "sha256": "b4edfc362ce63652c5343ecf8cb8d76f80d0ff23e6f5d4b368deda48a466fef8",
+      "bytes": 288526,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "Unchanged approved JPEG bytes"
+    },
+    {
+      "key": "detail-points",
+      "source": "public/assets/detail-points.webp",
+      "sourceSha256": "6d29334aea05282f16ae8f7a96e13fe2686b7cb9812ef9980a25aa72948ee3dc",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/3d6da6652cdb031b.jpg",
+      "sha256": "3d6da6652cdb031b39a16cfaf5703ca92436609332f0fa118b8f5fd074ce3659",
+      "bytes": 265357,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-cruise",
+      "source": "public/assets/detail-cruise.webp",
+      "sourceSha256": "2650a72e0dcdc0949c30c1da602abbc47281b657af01dafb082c413d48cdf10c",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/cbf4324ec69240e4.jpg",
+      "sha256": "cbf4324ec69240e4d1a783e489b2766e30ae32135f5b8ce03f5d6f53cb640e84",
+      "bytes": 476060,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-resort",
+      "source": "public/assets/detail-resort.webp",
+      "sourceSha256": "09a99deb00d21f6518087b67adbc685b01456e0982b4bc2c35293c6d4ccb58d4",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/53c8dd0064667677.jpg",
+      "sha256": "53c8dd0064667677c0fc08a10f1338435f6ca4de6e8abe2bd4341a18d944eac5",
+      "bytes": 256367,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-cards",
+      "source": "public/assets/detail-cards.webp",
+      "sourceSha256": "a7c69e9a43fd1cd420236e87d14873392c4fd7299e9dad94ae157b8ca2dde814",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/800a838def384a2e.jpg",
+      "sha256": "800a838def384a2e370b0f29a4032eab1a955508a5e287b8ded388fe5bab0340",
+      "bytes": 312926,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-health-escort",
+      "source": "public/assets/detail-health-escort.webp",
+      "sourceSha256": "87fd745b56667b9e41e3a926e132e2dac90335431023e5256f53be095a7b18d7",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/40994247f9eb4a6f.jpg",
+      "sha256": "40994247f9eb4a6fd8a35fbb0984dec303c36c97607a596387d32fd7c08f5db3",
+      "bytes": 259638,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-health-call",
+      "source": "public/assets/detail-health-call.webp",
+      "sourceSha256": "8dd241651bb3b72c7193c6eed70711999c0d4506dcafdec243877e4c7cef69a2",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/14d1f1745003ee8f.jpg",
+      "sha256": "14d1f1745003ee8fd043276293b82e2678178a16b3401c3d729506cc7731b010",
+      "bytes": 237330,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-funeral-guidance",
+      "source": "public/assets/detail-funeral-guidance.webp",
+      "sourceSha256": "52aab1c91660a471df076a792871fe61080cd0b2196d40dcfb7d527f9dd49f8b",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/e06338e7bb9c7a4b.jpg",
+      "sha256": "e06338e7bb9c7a4baa0facef583b42af21995c8e2d47c3da7489b156abb10240",
+      "bytes": 222480,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "detail-funeral-flowers",
+      "source": "public/assets/detail-funeral-flowers.webp",
+      "sourceSha256": "7c415238a41f17578d7a6649258217a1c5562113b48e7cbbc94e69985c2254b3",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/c6c0a6d9a649c22d.jpg",
+      "sha256": "c6c0a6d9a649c22dd7ca2572e54766e3de8043236eb7f90b34adf172a6f6165f",
+      "bytes": 322980,
+      "width": 1440,
+      "height": 960,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "hero-steady-giving",
+      "source": "public/assets/hero-steady-giving.webp",
+      "sourceSha256": "dbb60ddaa369457b27132eeb12fc813d0cbf0778e5430255cc26abb5a7a69997",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/d917973c5cad5677.jpg",
+      "sha256": "d917973c5cad5677d582c5ae3378d15138ce932b0203d4657a082e4a6745a8b1",
+      "bytes": 329513,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "hero-good-keeps-going",
+      "source": "public/assets/hero-good-keeps-going.webp",
+      "sourceSha256": "9fe6dea5e3a40f5de29f9682c4c270fb653292ba22a9748e3d3f2eb06a66f400",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/cea872c6358a49cc.jpg",
+      "sha256": "cea872c6358a49cc556988f21a2b13648217923eab0632e00745ce73f4c9ccdb",
+      "bytes": 301267,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    },
+    {
+      "key": "hero-foundation-care",
+      "source": "public/assets/hero-foundation-care.webp",
+      "sourceSha256": "9d74b4dfeb6d770773056bd19a4c54b283c7ce6303390df151caee0447c3c063",
+      "published": "public/assets/sharing/life-20261221-approved-rotation/58e2e48181c205b4.jpg",
+      "sha256": "58e2e48181c205b44ff45966c77f0dc78b48ed20e6651a24824fd3f4e7b4864a",
+      "bytes": 304198,
+      "width": 1672,
+      "height": 941,
+      "kind": "AI-generated conceptual service image",
+      "authorization": "Existing service imagery; user explicitly approved reuse for rotation in current request",
+      "transformation": "JPEG encoding only; original dimensions, no crop or text changes"
+    }
+  ],
+  "excluded": [
+    "og-membership.jpg",
+    "og-foundation-care.jpg",
+    "og-good-keeps-going.jpg",
+    "og-steady-giving.jpg"
+  ],
+  "exclusionReason": "Old unconfirmed membership/foundation benefit promises embedded in those images",
+  "references": [
+    "Codex/에이엔젯드림/modua-life-20261201/notes/references.md",
+    "Codex/에이엔젯드림/modua-life-20261201/notes/detail-image-prompts-20261201.json",
+    "Codex/에이엔젯드림/modua-life-20261201/notes/hero-story-image-prompts-20261201.json"
+  ],
+  "noRealCustomerOrBeneficiaryClaims": true
+}

@@ -33,6 +33,7 @@ for(const c of configs){
    if(intent.image){
     const image=new URL(intent.image.url);assert.equal(image.origin,c.origin);assert.equal(image.search,'');assert.equal(image.hash,'');
     assert.ok(fs.existsSync(path.join(root,image.pathname)),'Public image must exist');
+    if(c.previewSchema===2)tags.push('<meta property="og:image:alt" content="'+e(intent.image.alt||intent.title)+'">');
     tags.push('<meta property="og:image" content="'+e(intent.image.url)+'">','<meta property="og:image:width" content="'+intent.image.width+'">','<meta property="og:image:height" content="'+intent.image.height+'">','<meta name="twitter:image" content="'+e(intent.image.url)+'">');
    }
    result=result.replace('</head>',tags.join('\n')+'\n</head>');

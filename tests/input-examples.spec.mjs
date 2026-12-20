@@ -1,3 +1,4 @@
+import { firstShareUrl } from './sharing-fixture.mjs';
 import { test as base, expect } from '@playwright/test';
 import { createLifeMock } from './life-api-mock.mjs';
 
@@ -203,7 +204,7 @@ test('search example fits the viewport and the share link stays a real readonly 
   await sharedDialog.getByRole('button',{name:'링크 복사',exact:true}).click();
   const sharedUrl = sharedDialog.getByRole('textbox', { name: '공유 주소', exact: true });
   await expect(sharedUrl).toHaveJSProperty('readOnly', true);
-  await expect(sharedUrl).toHaveValue('https://life.modua.co.kr/share/life-20261215-v11/normal/original/');
+  await expect(sharedUrl).toHaveValue(firstShareUrl('normal'));
 });
 
 test('mobile menu search returns to the menu without adding a fragment', async ({ page }) => {

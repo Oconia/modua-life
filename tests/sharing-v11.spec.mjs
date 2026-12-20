@@ -1,6 +1,8 @@
+import { activeId, activeConfig } from './sharing-fixture.mjs';
 import {test as base,expect} from '@playwright/test';
 import {createLifeMock} from './life-api-mock.mjs';
 const local='http://127.0.0.1:4173',origin='https://life.modua.co.kr';
+
 const test=base.extend({audit:[async({context,page},use,info)=>{
  const mock=createLifeMock(),errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -54,7 +56,7 @@ test('native sharing or PC copying uses the immutable preview route',async({page
  const mobile=info.project.name==='mobile-390';
  const name=mobile?'다른 앱으로 공유':'링크 복사';
  await dialog(page).getByRole('button',{name,exact:true}).click();
- const expected=origin+'/share/life-20261215-v11/home/original/';
+ const expected=origin+'/share/'+activeId+'/home/'+activeConfig.resources.home.order[0]+'/';
  if(mobile){
   await expect.poll(()=>page.evaluate(()=>window.__native.length)).toBe(1);
   const event=await page.evaluate(()=>window.__native[0]);expect(event.payload.url).toBe(expected);expect(event.active).toBe(true);
@@ -103,9 +105,10 @@ test('0, 1 and N image browser behavior preserves retry and sequence',async({pag
  await page.evaluate(async()=>{
   const {createShareSheet}=await import('/sharing/v11/share-sheet.js');
   const {config}=await import('/sharing/config.js');
-  const base=structuredClone(config.resources.home),one=structuredClone(base.images.original);
+  const base=structuredClone(config.resources.home),one=structuredClone(base.images[base.order[0]]);
+  const fixed={...base,order:['original'],images:{original:one}};
   const images={a:one,b:{...one,url:config.origin+'/assets/og-health.jpg'},c:{...one,url:config.origin+'/assets/og-cruise.jpg'}};
-  const fixture={...config,campaignId:'local-validation',resources:{zero:{...base,order:[],images:{}},one:base,many:{...base,order:['a','b','c'],images}}};
+  const fixture={...config,campaignId:'local-validation',resources:{zero:{...base,order:[],images:{}},one:fixed,many:{...base,order:['a','b','c'],images}}};
   window.__testSheet=createShareSheet(fixture,{mode:'mobile',kakao:window.ModuaLifeShareKakao});
   window.__testOpen=id=>window.__testSheet.open(id);
  });
@@ -134,4 +137,58 @@ test('the loaded SDK is initialized before its Share API is inspected',async({pa
  await expect.poll(()=>page.evaluate(()=>window.__calls.length)).toBe(1);
  expect(await page.evaluate(()=>window.__sdkInitialized)).toBe(true);
  await expect(dialog(page)).toHaveCount(0);
+});
+
+
+test('active approved campaign rotates every resource, wraps and shares the channel sequence',async({page},info)=>{
+ test.setTimeout(180000);
+ for(const [id,resource]of Object.entries(activeConfig.resources)){
+  await page.goto(new URL(resource.url).pathname);
+  const trigger=id==='home'?'.topline [data-action="share-home"]':'.dialog [data-action="share"]';
+  await open(page,trigger);await dialog(page).getByRole('button',{name:'공유창 닫기'}).click();
+  await expect.poll(()=>page.evaluate(()=>Boolean(history.state?.moduaShare))).toBe(false);
+  for(let index=0;index<=resource.order.length;index++){
+   await open(page,trigger);
+   const variant=resource.order[index%resource.order.length];
+   if(index%2===0){
+    const before=await page.evaluate(()=>window.__calls.length);
+    await dialog(page).getByRole('button',{name:'카카오톡으로 공유',exact:true}).click();
+    await expect.poll(()=>page.evaluate(()=>window.__calls.length)).toBe(before+1);
+    const call=await page.evaluate(()=>window.__calls.at(-1));
+    expect(call.payload.content.imageUrl).toBe(resource.images[variant].url);
+    expect(call.payload.content.link.webUrl).toBe(resource.url);
+    expect(call.active).toBe(true);
+   }else{
+    const mobile=info.project.name==='mobile-390';
+    await dialog(page).getByRole('button',{name:mobile?'다른 앱으로 공유':'링크 복사',exact:true}).click();
+    const wanted=origin+'/share/'+activeId+'/'+id+'/'+variant+'/';
+    if(mobile)await expect.poll(()=>page.evaluate(()=>window.__native.at(-1)?.payload.url)).toBe(wanted);
+    else{
+     await expect.poll(()=>page.evaluate(()=>window.__copies.at(-1))).toBe(wanted);
+     await expect(dialog(page).getByRole('status')).toHaveText('링크를 복사했습니다.');
+     await dialog(page).getByRole('button',{name:'링크 복사',exact:true}).click();
+     expect(await page.evaluate(()=>window.__copies.at(-1))).toBe(wanted);
+     await dialog(page).getByRole('button',{name:'공유창 닫기'}).click();
+    }
+   }
+   await expect(dialog(page)).toHaveCount(0);
+   await expect.poll(()=>page.evaluate(()=>Boolean(history.state?.moduaShare))).toBe(false);
+  }
+ }
+});
+test('active rotation persists after reload and keeps shared pages on the matching original content',async({page,request})=>{
+ await page.goto('/stories/health/');await open(page,'.dialog [data-action="share"]');
+ await dialog(page).getByRole('button',{name:'카카오톡으로 공유',exact:true}).click();
+ await expect(dialog(page)).toHaveCount(0);
+ await page.reload();await open(page,'.dialog [data-action="share"]');
+ await dialog(page).getByRole('button',{name:'카카오톡으로 공유',exact:true}).click();
+ const r=activeConfig.resources.health;
+ await expect.poll(()=>page.evaluate(()=>window.__calls.length)).toBe(1);
+ expect(await page.evaluate(()=>window.__calls[0].payload.content.imageUrl)).toBe(r.images[r.order[1]].url);
+ for(const variant of r.order){
+  const route='/share/'+activeId+'/health/'+variant+'/';
+  const response=await request.get(route);expect(response.status()).toBe(200);
+  const text=await response.text();expect(text).toContain('property="og:image" content="'+r.images[variant].url+'"');
+  await page.goto(route);await expect(page.locator('.story-article')).toContainText('건강');
+ }
 });
